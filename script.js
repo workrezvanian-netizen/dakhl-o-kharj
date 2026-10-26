@@ -2792,7 +2792,7 @@ async function initSync() {
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=145").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=146").catch(() => {});
   });
 }
 
@@ -3346,11 +3346,11 @@ function piTaskRow(folder, t, showFolder) {
   if (t.due) {
     const diff = piDayDiff(t.due);
     const cls = t.done ? "" : diff < 0 ? "is-late" : diff === 0 ? "is-today" : "";
-    meta.push(`<span class="tk-due ${cls}">${piDueText(t.due)}</span>`);
+    meta.push(`<span class="tk-due ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${piDueText(t.due)}</span>`);
   }
-  if (p <= 2 && !t.done) meta.push(`<span class="tk-prio p${p}">${PI_PRIO_LABELS[p]}</span>`);
+  if (p <= 2 && !t.done) meta.push(`<span class="tk-prio p${p}"><i></i>${PI_PRIO_LABELS[p]}</span>`);
   if (showFolder) meta.push(`<span class="tk-folder-tag" style="--fc:${piColor(folder)}">${piEsc(folder.name)}</span>`);
-  return `<div class="tk-task ${t.done ? "is-done" : ""}" data-fid="${folder.id}" data-tid="${t.id}">
+  return `<div class="tk-task p${p} ${t.done ? "is-done" : ""}" style="--fc:${piColor(folder)}" data-fid="${folder.id}" data-tid="${t.id}">
     <button type="button" class="tk-check p${p}" data-act="check" aria-label="${t.done ? "برگرداندن به انجام‌نشده" : "انجام شد"}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </button>
@@ -3386,9 +3386,9 @@ function renderTodo(opts = {}) {
       const left = l.tasks.filter((t) => !t.done).length;
       const act = l.id === openId;
       return `<button type="button" class="tk-chip ${act ? "is-active" : ""}" data-act="folder" data-fid="${l.id}" style="--fc:${piColor(l)}" role="tab" aria-selected="${act}">
-        <i class="tk-chip-dot"></i><span>${piEsc(l.name)}</span>${left ? `<b>${piFa(left)}</b>` : ""}${act ? `<em class="tk-chip-edit" aria-label="ویرایش پوشه">✎</em>` : ""}</button>`;
+        <i class="tk-chip-dot"></i><span>${piEsc(l.name)}</span>${left ? `<b>${piFa(left)}</b>` : ""}${act ? `<em class="tk-chip-edit" aria-label="ویرایش پوشه"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></em>` : ""}</button>`;
     }).join("");
-    html += `<button type="button" class="tk-chip tk-chip-add" data-act="new-folder" aria-label="پوشه جدید">+ پوشه</button>`;
+    html += `<button type="button" class="tk-chip tk-chip-add" data-act="new-folder" aria-label="پوشه جدید"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>پوشه</button>`;
     chipsEl.innerHTML = html;
     const active = chipsEl.querySelector(".tk-chip.is-active");
     if (active && active.scrollIntoView && opts.scrollChip !== false) {
@@ -3410,15 +3410,20 @@ function renderTodo(opts = {}) {
     ringFg.style.strokeDashoffset = (c * (1 - pct / 100)).toFixed(1);
   }
   if (ringText) ringText.textContent = piFa(pct) + "٪";
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = piFa(v); };
+  setTxt("tkStatOpen", open.length);
+  setTxt("tkStatToday", today);
+  setTxt("tkStatLate", late);
+  setTxt("tkStatDone", done.length);
+  const heroEl = document.querySelector(".tk-hero");
+  if (heroEl) heroEl.classList.toggle("has-late", late > 0);
   const sumEl = document.getElementById("tkSummary");
   if (sumEl) {
     const parts = [];
     if (!items.length) parts.push("هنوز کاری ثبت نشده");
-    else if (!open.length) parts.push("همه‌ی کارها انجام شده 🎉");
+    else if (!open.length) parts.push("همه‌ی کارها انجام شد 🎉");
     else {
-      parts.push(`${piFa(open.length)} کار باقی‌مانده`);
-      if (today) parts.push(`<span class="is-today">${piFa(today)} برای امروز</span>`);
-      if (late) parts.push(`<span class="is-late">${piFa(late)} عقب‌افتاده</span>`);
+      parts.push(late ? `<span class="is-late">${piFa(late)} کار عقب‌افتاده داری</span>` : today ? `${piFa(today)} کار برای امروز مونده` : "همه‌چیز طبق برنامه‌ست");
     }
     sumEl.innerHTML = parts.join(" · ");
   }
@@ -3435,9 +3440,9 @@ function renderTodo(opts = {}) {
   let html = "";
   if (!items.length) {
     html = `<div class="tk-empty">
-      <div class="tk-empty-icon">✓</div>
+      <div class="tk-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <strong>${isAll ? "لیست کارهات خالیه" : "این پوشه خالیه"}</strong>
-      <span>از کادر بالا یا دکمه‌ی + یه کار اضافه کن.</span>
+      <span>از کادر بالا یه کار سریع اضافه کن،<br>یا با دکمه‌ی + جزئیاتش رو تعیین کن.</span>
     </div>`;
   } else {
     const usedGroups = groups.map((g) => ({ g, rows: open.filter((x) => g.test(x.t.due ? piDayDiff(x.t.due) : null)).sort(byPrio) }))
@@ -3457,7 +3462,7 @@ function renderTodo(opts = {}) {
       html += `<section class="tk-group tk-group-done ${showDone ? "is-open" : ""}">
         <div class="tk-done-head">
           <button type="button" class="tk-done-toggle" data-act="toggle-done" aria-expanded="${showDone}">
-            <span class="tk-done-chev">${showDone ? "▾" : "◂"}</span>انجام‌شده<span class="tk-count">${piFa(done.length)}</span>
+            <svg class="tk-done-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>انجام‌شده<span class="tk-count">${piFa(done.length)}</span>
           </button>
           <button type="button" class="tk-done-clear" data-act="clear-done">پاک کردن</button>
         </div>

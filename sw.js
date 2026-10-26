@@ -1,15 +1,15 @@
-const CACHE_NAME = "dakhl-o-kharj-v145";
+const CACHE_NAME = "dakhl-o-kharj-v146";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
-  "./style.css?v=145",
+  "./style.css?v=146",
   "./script.js",
-  "./script.js?v=145",
+  "./script.js?v=146",
   "./installments.js",
-  "./installments.js?v=145",
+  "./installments.js?v=146",
   "./three-scene.js",
-  "./three-scene.js?v=145",
+  "./three-scene.js?v=146",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
