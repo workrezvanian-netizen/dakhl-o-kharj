@@ -223,6 +223,13 @@ function normalizeDigits(str) {
     .replace(/[۰-۹]/g, (d) => persian.indexOf(d))
     .replace(/[٠-٩]/g, (d) => arabic.indexOf(d));
 }
+function amountNumber(value) {
+  const normalized = normalizeDigits(String(value ?? ""))
+    .replace(/[\s,٬]/g, "")
+    .replace(/٫/g, ".");
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : 0;
+}
 function fmtAmount(n) {
   const sign = n < 0 ? "−" : "";
   const rounded = Math.round(Math.abs(n));
@@ -1278,11 +1285,11 @@ function computeMonthTotals(jy, jm) {
   const byCat = {};
   expenses.forEach((x) => {
     const name = x.category || "سایر";
-    byCat[name] = (byCat[name] || 0) + (Number(x.amount) || 0);
+    byCat[name] = (byCat[name] || 0) + amountNumber(x.amount);
   });
   return {
-    totalIncome: incomes.reduce((s, x) => s + (Number(x.amount) || 0), 0),
-    totalExpense: expenses.reduce((s, x) => s + (Number(x.amount) || 0), 0),
+    totalIncome: incomes.reduce((s, x) => s + amountNumber(x.amount), 0),
+    totalExpense: expenses.reduce((s, x) => s + amountNumber(x.amount), 0),
     categories: Object.entries(byCat)
       .sort((a, b) => b[1] - a[1])
       .map(([name, amount]) => ({ name, amount }))
@@ -1299,8 +1306,8 @@ function computeCumulativeBalance(jy, jm) {
   const gEnd = toGregorian(jy, jm, len);
   const endIso = `${gEnd.gy}-${String(gEnd.gm).padStart(2, "0")}-${String(gEnd.gd).padStart(2, "0")}`;
   let income = 0, expense = 0;
-  state.incomes.forEach((x) => { if (x.date <= endIso) income += x.amount; });
-  state.expenses.forEach((x) => { if (x.date <= endIso) expense += x.amount; });
+  state.incomes.forEach((x) => { if (x.date <= endIso) income += amountNumber(x.amount); });
+  state.expenses.forEach((x) => { if (x.date <= endIso) expense += amountNumber(x.amount); });
   return income - expense;
 }
 
@@ -1410,8 +1417,8 @@ function openCalDaySheet(iso) {
 
   const dayIncomes = state.incomes.filter((x) => x.date === iso);
   const dayExpenses = state.expenses.filter((x) => x.date === iso);
-  const incomeSum = dayIncomes.reduce((s, x) => s + x.amount, 0);
-  const expenseSum = dayExpenses.reduce((s, x) => s + x.amount, 0);
+  const incomeSum = dayIncomes.reduce((s, x) => s + amountNumber(x.amount), 0);
+  const expenseSum = dayExpenses.reduce((s, x) => s + amountNumber(x.amount), 0);
 
   summary.innerHTML = `
     <div class="cal-day-sheet-stat">
@@ -1511,8 +1518,8 @@ function renderWeekCalStrip() {
 
     const dayIncomes = state.incomes.filter((x) => x.date === iso);
     const dayExpenses = state.expenses.filter((x) => x.date === iso);
-    const incomeSum = dayIncomes.reduce((s, x) => s + x.amount, 0);
-    const expenseSum = dayExpenses.reduce((s, x) => s + x.amount, 0);
+    const incomeSum = dayIncomes.reduce((s, x) => s + amountNumber(x.amount), 0);
+    const expenseSum = dayExpenses.reduce((s, x) => s + amountNumber(x.amount), 0);
     const net = incomeSum - expenseSum;
     const amtStr = fmtCompactEn(net);
     const amtClass = net > 0 ? "cal-amt-pos" : (net < 0 ? "cal-amt-neg" : "");
@@ -1582,8 +1589,8 @@ function renderDashboard() {
   const incomes = state.incomes.filter((x) => inPeriod(x.date));
   const expenses = state.expenses.filter((x) => inPeriod(x.date));
 
-  const totalIncome = incomes.reduce((s, x) => s + x.amount, 0);
-  const totalExpense = expenses.reduce((s, x) => s + x.amount, 0);
+  const totalIncome = incomes.reduce((s, x) => s + amountNumber(x.amount), 0);
+  const totalExpense = expenses.reduce((s, x) => s + amountNumber(x.amount), 0);
   const balance = totalIncome - totalExpense;
 
   const _incChip = document.getElementById("dashIncomeChip");
@@ -1596,7 +1603,7 @@ function renderDashboard() {
   const expensePct = total ? (totalExpense / total) * 100 : 50;
 
   const byCat = {};
-  expenses.forEach((x) => { byCat[x.category] = (byCat[x.category] || 0) + x.amount; });
+  expenses.forEach((x) => { byCat[x.category] = (byCat[x.category] || 0) + amountNumber(x.amount); });
   const catWrap = document.getElementById("categoryBreakdown");
   if (!state.categories.length) {
     catWrap.innerHTML = `<p class="empty-hint">اول یک برچسب بساز (تب برچسب‌ها)</p>`;
@@ -1614,7 +1621,7 @@ function renderDashboard() {
   }
 
   const bySource = {};
-  incomes.forEach((x) => { const k = x.source || "سایر"; bySource[k] = (bySource[k] || 0) + x.amount; });
+  incomes.forEach((x) => { const k = x.source || "سایر"; bySource[k] = (bySource[k] || 0) + amountNumber(x.amount); });
   const usedSources = Array.from(new Set([...INCOME_SOURCES, ...state.incomes.map((x) => x.source || "سایر")]));
   const srcWrap = document.getElementById("incomeSourceGrid");
   srcWrap.innerHTML = usedSources.map((source, i) => {
@@ -1678,7 +1685,7 @@ function anMonthItems(list, jy, jm) {
     return j && j.jy === jy && j.jm === jm;
   });
 }
-function anSum(list) { return list.reduce((s, x) => s + (Number(x.amount) || 0), 0); }
+function anSum(list) { return list.reduce((s, x) => s + amountNumber(x.amount), 0); }
 // مبلغ کوتاه: ۱٫۲ میلیون، ۸۵۰ هزار
 function anShort(n) {
   const a = Math.abs(n);
@@ -1956,7 +1963,7 @@ function anRenderKpis(c) {
 // ---- ۳) روند تجمعی خرج در ماه، در برابر ماه قبل (منحنی نرم + گرادیان)
 function anCumulative(items, len) {
   const perDay = new Array(len + 1).fill(0);
-  items.forEach((x) => { const j = anJ(x.date); if (j && j.jd <= len) perDay[j.jd] += Number(x.amount) || 0; });
+  items.forEach((x) => { const j = anJ(x.date); if (j && j.jd <= len) perDay[j.jd] += amountNumber(x.amount); });
   const out = [0];
   for (let d = 1; d <= len; d++) out[d] = out[d - 1] + perDay[d];
   return out;
@@ -2089,8 +2096,8 @@ function anRenderCategories(c) {
   const total = anSum(c.exp);
   if (!total) { host.innerHTML = anEmpty("در این ماه خرجی ثبت نشده"); return; }
   const by = {}, pby = {};
-  c.exp.forEach((x) => { const k = x.category || "سایر"; by[k] = (by[k] || 0) + (Number(x.amount) || 0); });
-  c.pExpSame.forEach((x) => { const k = x.category || "سایر"; pby[k] = (pby[k] || 0) + (Number(x.amount) || 0); });
+  c.exp.forEach((x) => { const k = x.category || "سایر"; by[k] = (by[k] || 0) + amountNumber(x.amount); });
+  c.pExpSame.forEach((x) => { const k = x.category || "سایر"; pby[k] = (pby[k] || 0) + amountNumber(x.amount); });
   const sorted = Object.entries(by).sort((a, b) => b[1] - a[1]);
   const colors = anCategoryColors(sorted.slice(0, 6).map((r) => r[0]));
   let rows = sorted.map(([name, amt]) => ({ name, amt, prev: pby[name] || 0, color: colors[name] || "#AEB6B3", icon: catIcon(name) }));
@@ -2246,7 +2253,7 @@ function anRenderWeekdays(c) {
     if (!gy) return;
     const d = new Date(gy, gm - 1, gd);
     if (d < start || d > end) return;
-    sums[(d.getDay() + 1) % 7] += Number(x.amount) || 0; // 0 = شنبه
+    sums[(d.getDay() + 1) % 7] += amountNumber(x.amount); // 0 = شنبه
     n++;
   });
   if (!n) { host.innerHTML = anEmpty("در ۹۰ روز اخیر خرجی ثبت نشده"); return; }
@@ -2273,7 +2280,7 @@ function anRenderWeekdays(c) {
 function anRenderTop(c) {
   const host = document.getElementById("anTopList");
   if (!host) return;
-  const top = c.exp.slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0)).slice(0, 5);
+  const top = c.exp.slice().sort((a, b) => amountNumber(b.amount) - amountNumber(a.amount)).slice(0, 5);
   if (!top.length) { host.innerHTML = anEmpty("در این ماه خرجی ثبت نشده"); return; }
   const total = anSum(c.exp);
   host.innerHTML = top.map((x, i) => {
@@ -2347,7 +2354,7 @@ function enrichMonthCategories(monthObj, jy, jm) {
     if (e.type !== "expense") return;
     if (e.jy !== jy || e.jm !== jm) return;
     const name = e.category || "سایر";
-    byCat[name] = (byCat[name] || 0) + (Number(e.amount) || 0);
+    byCat[name] = (byCat[name] || 0) + amountNumber(e.amount);
   });
   monthObj.categories = Object.entries(byCat)
     .sort((a, b) => b[1] - a[1])
@@ -3846,8 +3853,8 @@ function renderBudget() {
   const inPeriod = (dateStr) => inViewedMonth(dateStr);
   const expenses = state.expenses.filter((x) => inPeriod(x.date));
   const spentByCat = {};
-  expenses.forEach((x) => { spentByCat[x.category] = (spentByCat[x.category] || 0) + x.amount; });
-  const totalSpent = expenses.reduce((s, x) => s + x.amount, 0);
+  expenses.forEach((x) => { spentByCat[x.category] = (spentByCat[x.category] || 0) + amountNumber(x.amount); });
+  const totalSpent = expenses.reduce((s, x) => s + amountNumber(x.amount), 0);
   const remain = Math.max(total - totalSpent, 0);
   const pct = total > 0 ? Math.min((totalSpent / total) * 100, 100) : 0;
 
