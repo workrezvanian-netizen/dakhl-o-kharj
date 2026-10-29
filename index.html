@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دخل و خرج</title>
-<meta name="theme-color" content="#163F3C">
+<meta name="theme-color" content="#E6F3EF">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,8 @@
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/kamran@v1.0.0/dist/font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/font-face.css" rel="stylesheet" type="text/css">
-<link rel="stylesheet" href="style.css?v=145">
+<link rel="stylesheet" href="style.css?v=147">
+<link rel="stylesheet" href="vital.css?v=147">
 </head>
 <body>
 
@@ -336,22 +337,30 @@
   <!-- TODO -->
   <section id="tab-todo" class="tab">
     <div class="todo-app">
-      <header class="tk-head">
-        <div class="tk-head-text">
-          <h2 class="tk-title">کارها</h2>
-          <p class="tk-date" id="piDate">—</p>
+      <header class="tk-hero">
+        <div class="tk-hero-top">
+          <div class="tk-head-text">
+            <p class="tk-date" id="piDate">—</p>
+            <h2 class="tk-title">کارهای من</h2>
+            <p class="tk-summary" id="tkSummary"></p>
+          </div>
+          <div class="tk-ring" id="tkRing" aria-hidden="true">
+            <svg viewBox="0 0 44 44"><circle class="tk-ring-bg" cx="22" cy="22" r="18"/><circle class="tk-ring-fg" id="tkRingFg" cx="22" cy="22" r="18"/></svg>
+            <span id="tkRingText">۰٪</span>
+          </div>
         </div>
-        <div class="tk-ring" id="tkRing" aria-hidden="true">
-          <svg viewBox="0 0 44 44"><circle class="tk-ring-bg" cx="22" cy="22" r="18"/><circle class="tk-ring-fg" id="tkRingFg" cx="22" cy="22" r="18"/></svg>
-          <span id="tkRingText">۰٪</span>
+        <div class="tk-stats">
+          <div class="tk-stat"><b id="tkStatOpen">۰</b><span>باقی‌مانده</span></div>
+          <div class="tk-stat tk-stat-today"><b id="tkStatToday">۰</b><span>امروز</span></div>
+          <div class="tk-stat tk-stat-late"><b id="tkStatLate">۰</b><span>عقب‌افتاده</span></div>
+          <div class="tk-stat tk-stat-done"><b id="tkStatDone">۰</b><span>انجام‌شده</span></div>
         </div>
       </header>
-      <p class="tk-summary" id="tkSummary"></p>
 
       <div class="tk-chips" id="tkFolders" role="tablist" aria-label="پوشه‌ها"></div>
 
       <form class="tk-quick" id="tkQuickForm" autocomplete="off">
-        <input type="text" id="tkQuickInput" maxlength="160" placeholder="کار جدید… (Enter برای افزودن)" aria-label="افزودن سریع کار">
+        <input type="text" id="tkQuickInput" maxlength="160" placeholder="یک کار جدید بنویس…" aria-label="افزودن سریع کار">
         <button type="submit" class="tk-quick-btn" aria-label="افزودن">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
@@ -495,7 +504,7 @@
       </div>
     </details>
 
-    <p class="app-version">نسخه‌ی ۱.۵۷</p>
+    <p class="app-version">نسخه‌ی ۱.۵۸</p>
 
   </section>
 
@@ -888,8 +897,9 @@ n  <!-- Progress -->
 </div>
 <!-- ═══════════════ END ONBOARDING ═══════════════ -->
 
-<script src="script.js?v=145"></script>
-<script src="installments.js?v=145"></script>
-<script src="three-scene.js?v=145"></script>
+<script src="script.js?v=147"></script>
+<script src="vital.js?v=147"></script>
+<script src="installments.js?v=147"></script>
+<script src="three-scene.js?v=147"></script>
 </body>
 </html>

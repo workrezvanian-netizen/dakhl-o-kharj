@@ -1,0 +1,499 @@
+/* =========================================================
+   vital.css — زبان طراحی جدید (v147)
+   الهام‌گرفته از طراحی یک اپ سلامتی: پس‌زمینه‌ی کرم-نعنایی، کارت‌های بزرگ و
+   گرد با سایه‌ی نرم، کارت اصلی گرادیان تیل با چیپ‌های شیشه‌ای، نوار پایین
+   کپسولی با تب فعال تیل، و انیمیشن‌های نرم.
+   این فایل بعد از style.css بارگذاری می‌شود و فقط ظاهر را عوض می‌کند.
+   ========================================================= */
+
+:root {
+  --vt-teal-1: #1AA39A;
+  --vt-teal-2: #0E7A76;
+  --vt-teal-3: #0A4F4E;
+  --vt-ink: #10302F;
+  --vt-mute: #66807C;
+  --vt-bg-top: #DDF0EA;
+  --vt-bg-mid: #F1F6F1;
+  --vt-bg-bot: #F7F3E9;
+  --vt-card: rgba(255,255,255,.78);
+  --vt-card-solid: #FFFFFF;
+  --vt-line: rgba(255,255,255,.95);
+  --vt-shadow: 0 1px 2px rgba(10,79,78,.05), 0 10px 28px rgba(10,79,78,.08);
+  --vt-shadow-lg: 0 2px 4px rgba(10,79,78,.06), 0 18px 40px rgba(10,79,78,.14);
+  --vt-ease: cubic-bezier(.22, 1, .36, 1);
+  --vt-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* بازنویسی توکن‌های قدیمی تا همه‌ی بخش‌ها هم‌رنگ شوند */
+  --green-deep: #0A4F4E;
+  --green: #0E7A76;
+  --green-soft: #DCF1ED;
+  --cream: #F1F6F1;
+  --border: #DCE9E4;
+  --text: #10302F;
+  --text-mute: #66807C;
+  --radius-lg: 26px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+}
+
+/* ---------- پس‌زمینه ---------- */
+html, body {
+  background:
+    radial-gradient(90% 38% at 100% 0%, var(--vt-bg-top) 0%, transparent 70%),
+    radial-gradient(80% 34% at 0% 100%, #F6EBCB 0%, transparent 70%),
+    linear-gradient(180deg, #EAF5F1 0%, var(--vt-bg-mid) 45%, var(--vt-bg-bot) 100%) fixed !important;
+}
+body::after { background: var(--vt-bg-bot) !important; }
+body.viewing-past-month,
+body.viewing-past-month::after { background: #F3EBD9 !important; }
+
+h2 { color: var(--vt-ink); font-weight: 800; letter-spacing: -.2px; }
+
+/* ---------- هدر: ساده و بدون نوار رنگی ---------- */
+.app-header { background: transparent !important; padding-bottom: 2px; }
+.header-inner {
+  background: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  min-height: 60px !important;
+  padding: 6px 4px 6px 4px !important;
+  overflow: visible !important;
+}
+.header-inner::after { display: none !important; }
+.brand { color: var(--vt-ink) !important; gap: 12px; }
+.brand-badge {
+  width: 44px !important; height: 44px !important;
+  border-radius: 15px !important;
+  box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(10,79,78,.18) !important;
+}
+.brand-badge img { border-radius: 15px !important; }
+.brand-text { font-size: 22px !important; font-weight: 900 !important; color: var(--vt-ink) !important; letter-spacing: -.4px; }
+.watermark { filter: brightness(0) saturate(0) opacity(.38) !important; opacity: 1 !important; height: 18px !important; }
+.header-side { flex-direction: row-reverse !important; gap: 10px !important; }
+.header-settings-btn {
+  width: 42px !important; height: 42px !important;
+  background: #fff !important;
+  box-shadow: var(--vt-shadow) !important;
+  transition: transform .25s var(--vt-spring), box-shadow .2s ease !important;
+}
+.header-settings-btn .icon-mask { color: var(--vt-teal-2) !important; width: 19px !important; height: 19px !important; }
+.header-settings-btn:active { transform: scale(.88) rotate(30deg); background: #fff !important; }
+.app-header.is-compact {
+  background: rgba(241,246,241,.72) !important;
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 1px 0 rgba(10,79,78,.06);
+}
+.app-header.is-compact .header-inner { min-height: 48px !important; padding: 4px !important; border-radius: 0 !important; }
+.app-header.is-compact .brand-badge { width: 34px !important; height: 34px !important; border-radius: 11px !important; }
+.app-header.is-compact .brand-badge img { border-radius: 11px !important; }
+.app-header.is-compact .brand-text { font-size: 16px !important; }
+.app-header.is-compact .watermark { filter: brightness(0) saturate(0) opacity(.38) !important; height: 16px !important; }
+
+/* ---------- ناوبری ماه ---------- */
+.month-nav {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line);
+  box-shadow: var(--vt-shadow) !important;
+  padding: 6px !important;
+  margin: 6px 0 14px !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.month-nav-btn {
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(10,79,78,.1) !important;
+  transition: transform .25s var(--vt-spring), background .2s ease !important;
+}
+.month-nav-btn:active { background: var(--green-soft) !important; transform: scale(.86) !important; }
+.month-nav-label { font-weight: 900 !important; font-size: 19px !important; color: var(--vt-ink) !important; flex: 1; text-align: center; }
+.month-nav-today-btn { background: linear-gradient(150deg, var(--vt-teal-1), var(--vt-teal-2)) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(14,122,118,.3); }
+.month-nav-today-btn .icon-mask { background-color: #fff !important; }
+
+/* ---------- کارت موجودی: هیرو گرادیان تیل ---------- */
+.balance-hero-card {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 0 6px !important;
+  padding: 20px 20px 16px !important;
+  border-radius: 32px !important;
+  border: none !important;
+  flex-wrap: wrap;
+  row-gap: 16px;
+  align-items: center;
+  color: #fff;
+  background:
+    radial-gradient(70% 90% at 100% 0%, rgba(255,255,255,.2) 0%, transparent 60%),
+    radial-gradient(60% 70% at 0% 100%, rgba(243,215,122,.22) 0%, transparent 65%),
+    linear-gradient(150deg, #1AA39A 0%, #0E7A76 50%, #0A4F4E 100%) !important;
+  box-shadow: 0 20px 40px rgba(10,85,82,.34), 0 4px 10px rgba(10,85,82,.16), inset 0 1px 0 rgba(255,255,255,.3) !important;
+  contain: none !important;
+}
+.balance-hero-card::before { display: none !important; }
+.balance-hero-card::after {
+  content: ""; position: absolute; width: 200px; height: 200px; left: -80px; bottom: -120px;
+  border-radius: 50%; background: rgba(255,255,255,.08); pointer-events: none;
+}
+.balance-hero-card.negative {
+  background:
+    radial-gradient(70% 90% at 100% 0%, rgba(255,255,255,.16) 0%, transparent 60%),
+    linear-gradient(150deg, #D8664A 0%, #B84A31 55%, #8A3320 100%) !important;
+  box-shadow: 0 20px 40px rgba(160,60,36,.32), inset 0 1px 0 rgba(255,255,255,.25) !important;
+}
+.balance-hero-wallet {
+  width: 46px !important; height: 46px !important;
+  border-radius: 16px !important;
+  background: rgba(255,255,255,.18) !important;
+  border: 1px solid rgba(255,255,255,.28) !important;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.balance-hero-wallet svg, .balance-hero-card.negative .balance-hero-wallet svg { color: #fff !important; width: 24px !important; height: 24px !important; filter: none !important; }
+.balance-hero-center { align-items: flex-start !important; padding: 0 12px !important; }
+.balance-hero-label { color: rgba(255,255,255,.78) !important; font-size: 12.5px !important; font-weight: 700 !important; opacity: 1 !important; letter-spacing: 0 !important; margin-bottom: 4px !important; }
+.balance-hero-amount {
+  font-size: 34px !important; font-weight: 900 !important; color: #fff !important;
+  text-align: right !important; letter-spacing: -.5px; line-height: 1.1 !important;
+}
+.balance-hero-card.negative .balance-hero-amount { color: #fff !important; }
+.balance-hero-card.is-hidden .balance-hero-amount { font-size: 28px !important; color: rgba(255,255,255,.85) !important; }
+.balance-eye-btn { background: rgba(255,255,255,.18) !important; border: 1px solid rgba(255,255,255,.26) !important; width: 40px !important; height: 40px !important; }
+.balance-eye-btn svg { color: #fff !important; }
+.balance-eye-btn:active { transform: scale(.88) !important; }
+
+/* چیپ‌های شیشه‌ای داخل هیرو (درآمد / مخارج) */
+.vt-hero-stats { flex: 0 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; z-index: 1; }
+.vt-stat {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 12px; border-radius: 20px;
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.22);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  min-width: 0;
+}
+.vt-stat-ico { width: 32px; height: 32px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: rgba(255,255,255,.2); }
+.vt-stat-ico svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.vt-stat.is-expense .vt-stat-ico { background: rgba(255,198,180,.3); }
+.vt-stat-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.vt-stat-t small { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.75); }
+.vt-stat-t b { font-size: 15px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: filter .25s ease; }
+.balance-hero-card.is-hidden .vt-stat-t b { filter: blur(7px); }
+
+/* ---------- عنوان بخش‌ها ---------- */
+.section-heading { margin: 26px 2px 12px !important; }
+.section-heading h2 { font-size: 19px !important; font-weight: 900 !important; margin: 0 !important; color: var(--vt-ink) !important; }
+.mini-stat {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line) !important;
+  box-shadow: var(--vt-shadow) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.mini-stat-badge { border-radius: 13px !important; }
+.mini-stat-value { color: var(--vt-ink) !important; font-weight: 900 !important; }
+
+/* ---------- کاشی‌های دسته‌ها ---------- */
+.quick-cat-grid { gap: 10px !important; }
+.quick-cat-card {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line) !important;
+  border-radius: 24px !important;
+  padding: 16px 6px 13px !important;
+  gap: 8px !important;
+  box-shadow: var(--vt-shadow) !important;
+  transition: transform .3s var(--vt-spring), box-shadow .25s ease !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.quick-cat-card::before { display: none !important; }
+.quick-cat-card:hover { filter: none !important; }
+.quick-cat-card:active { transform: scale(.93) !important; box-shadow: var(--vt-shadow) !important; }
+.quick-cat-bubble {
+  width: 46px !important; height: 46px !important; border-radius: 50% !important;
+  background: color-mix(in srgb, var(--cc, #0E7A76) 18%, #fff) !important;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cc, #0E7A76) 18%, #fff), 0 4px 10px color-mix(in srgb, var(--cc, #0E7A76) 22%, transparent) !important;
+  transition: transform .35s var(--vt-spring);
+}
+.quick-cat-card:active .quick-cat-bubble { transform: scale(1.12); }
+.quick-cat-bubble .icon-mask { width: 22px !important; height: 22px !important; opacity: 1 !important; }
+.quick-cat-name { font-size: 11.5px !important; font-weight: 800 !important; color: var(--vt-ink) !important; }
+.quick-cat-amount { font-size: 11px !important; font-weight: 700 !important; color: var(--vt-mute) !important; }
+
+/* ---------- تقویم هفته ---------- */
+.week-cal-card {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line) !important;
+  border-radius: 28px !important;
+  box-shadow: var(--vt-shadow) !important;
+}
+.week-cal-head h2 { font-size: 17px; font-weight: 900; }
+.week-cal-expand { background: #fff !important; box-shadow: 0 2px 8px rgba(10,79,78,.1) !important; border: none !important; border-radius: 14px !important; }
+
+/* ---------- ثبت تراکنش ---------- */
+.entry-mode-toggle {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line) !important;
+  box-shadow: var(--vt-shadow);
+  padding: 5px !important;
+  position: relative;
+}
+.entry-mode-btn { transition: background .3s var(--vt-ease), color .25s ease, transform .25s var(--vt-spring), box-shadow .3s ease !important; }
+.entry-mode-btn:active { transform: scale(.95); }
+.entry-mode-btn[data-mode="income"].selected { background: linear-gradient(150deg, var(--vt-teal-1), var(--vt-teal-2)) !important; box-shadow: 0 6px 16px rgba(14,122,118,.32); }
+.entry-mode-btn[data-mode="expense"].selected { background: linear-gradient(150deg, #E0775A, #C24A2E) !important; box-shadow: 0 6px 16px rgba(194,74,46,.3); }
+.entry-form {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line) !important;
+  border-radius: 30px !important;
+  box-shadow: var(--vt-shadow) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.entry-form input, .entry-form select, .inline-form input, .inline-form select {
+  border-radius: 16px !important;
+  background: rgba(255,255,255,.85) !important;
+  border-color: var(--border) !important;
+  transition: box-shadow .25s ease, border-color .25s ease, transform .25s var(--vt-ease);
+}
+.entry-form input:focus, .entry-form select:focus { border-color: var(--vt-teal-2) !important; box-shadow: 0 0 0 4px rgba(14,122,118,.14) !important; }
+.category-chip { background: #fff !important; border-color: var(--border) !important; transition: transform .25s var(--vt-spring), box-shadow .25s ease, background .2s ease; }
+.category-chip:active { transform: scale(.92); }
+.category-chip.selected, .category-chip.active { box-shadow: 0 6px 14px rgba(10,79,78,.16); }
+.entry-row {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--vt-shadow) !important;
+}
+.entry-icon { border-radius: 14px !important; width: 38px; height: 38px; }
+.entry-icon.income-icon { background: linear-gradient(150deg, var(--vt-teal-1), var(--vt-teal-2)) !important; }
+.entry-icon.expense-icon { background: linear-gradient(150deg, #E0775A, #C24A2E) !important; }
+
+/* ---------- دکمه‌ها ---------- */
+.btn { border-radius: 18px !important; font-weight: 800 !important; transition: transform .25s var(--vt-spring), box-shadow .25s ease !important; }
+.btn:active { transform: scale(.95) !important; }
+.btn-income, .btn-neutral { background: linear-gradient(150deg, var(--vt-teal-1) 0%, var(--vt-teal-2) 60%, var(--vt-teal-3) 100%) !important; box-shadow: 0 10px 22px rgba(14,122,118,.32) !important; }
+.btn-expense { background: linear-gradient(150deg, #E0775A 0%, #C24A2E 100%) !important; box-shadow: 0 10px 22px rgba(194,74,46,.28) !important; }
+.inst-btn-primary { background: linear-gradient(150deg, var(--vt-teal-1), var(--vt-teal-2)) !important; box-shadow: 0 10px 22px rgba(14,122,118,.3) !important; border-radius: 18px !important; }
+
+/* ---------- تب آنالیز ---------- */
+.an-month { background: var(--vt-card); border: 1px solid var(--vt-line); border-radius: 999px; padding: 6px; box-shadow: var(--vt-shadow); }
+.an-month-btn { border: none !important; box-shadow: 0 2px 8px rgba(10,79,78,.1) !important; transition: transform .25s var(--vt-spring) !important; }
+.an-month-text h2 { font-weight: 900; }
+.an-hero {
+  border-radius: 32px !important;
+  background:
+    radial-gradient(100% 80% at 100% 0%, rgba(26,163,154,.3) 0%, transparent 60%),
+    radial-gradient(80% 70% at 0% 100%, rgba(91,134,242,.2) 0%, transparent 60%),
+    linear-gradient(160deg, #10282A 0%, #0A1B1E 100%) !important;
+  box-shadow: 0 22px 44px rgba(8,30,32,.32), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+.an-kpi { background: var(--vt-card) !important; border: 1px solid var(--vt-line) !important; border-radius: 26px !important; box-shadow: var(--vt-shadow) !important; }
+.ai-card { border-radius: 30px !important; overflow: hidden; background: linear-gradient(150deg, #3342B8 0%, #26308F 55%, #1B2270 100%) !important; box-shadow: 0 18px 36px rgba(38,48,143,.3) !important; }
+#tab-analysis .settings-card, .settings-card, .settings-group, .profile-card {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line) !important;
+  border-radius: 30px !important;
+  box-shadow: var(--vt-shadow) !important;
+}
+.settings-card:hover { box-shadow: var(--vt-shadow-lg) !important; }
+.settings-glow { opacity: .6; }
+
+/* ---------- اقساط ---------- */
+#tab-installments {
+  --inst-cream: #FFFFFF;
+  --inst-cream-2: #EAF5F1;
+  --inst-navy: #0A4F4E;
+  --inst-brass: #0E7A76;
+  --inst-brass-light: #8ED0C7;
+  --inst-paper-line: rgba(220,233,228,.9);
+  --inst-shadow: 0 1px 2px rgba(10,79,78,.05), 0 10px 28px rgba(10,79,78,.08);
+}
+#tab-installments .inst-tab-head h2 { font-size: 26px; font-weight: 900; color: var(--vt-ink); }
+#tab-installments .summary-card {
+  color: #fff !important;
+  border: none !important;
+  border-radius: 32px !important;
+  background:
+    radial-gradient(70% 90% at 100% 0%, rgba(255,255,255,.2) 0%, transparent 60%),
+    linear-gradient(150deg, #1AA39A 0%, #0E7A76 50%, #0A4F4E 100%) !important;
+  box-shadow: 0 20px 40px rgba(10,85,82,.32), inset 0 1px 0 rgba(255,255,255,.28) !important;
+}
+#tab-installments .summary-card::before { background: radial-gradient(circle, rgba(255,255,255,.16) 0%, transparent 70%) !important; width: 170px; height: 170px; top: -60px; left: -50px; }
+#tab-installments .summary-label, #tab-installments #summaryMonth, #tab-installments .summary-amount, #tab-installments .unit { color: #fff !important; }
+#tab-installments .summary-label { opacity: .85; }
+#tab-installments .summary-amount { font-size: 34px; font-weight: 900; }
+#tab-installments .summary-split { border-top: 1px solid rgba(255,255,255,.22) !important; }
+#tab-installments .summary-split-divider { background: rgba(255,255,255,.22) !important; }
+#tab-installments .split-label { color: rgba(255,255,255,.75) !important; }
+#tab-installments .split-value, #tab-installments .is-paid .split-value, #tab-installments .is-remaining .split-value { color: #fff !important; font-weight: 900; }
+#tab-installments .row {
+  background: var(--vt-card) !important;
+  border: 1px solid var(--vt-line) !important;
+  border-radius: 26px !important;
+  box-shadow: var(--vt-shadow) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform .3s var(--vt-spring), box-shadow .25s ease !important;
+}
+#tab-installments .row:active { transform: scale(.97) !important; }
+#tab-installments .icon-btn { border-radius: 14px !important; border: none !important; background: #EAF5F1 !important; }
+#tab-installments .icon-btn.del { background: #FBE9E4 !important; }
+#tab-installments .icon-btn.edit { background: #FBF1D6 !important; }
+#tab-installments .badge { border-radius: 999px; font-weight: 800; }
+
+/* ---------- کارها ---------- */
+.tk-hero {
+  border-radius: 32px !important;
+  background:
+    radial-gradient(70% 90% at 100% 0%, rgba(255,255,255,.2) 0%, transparent 60%),
+    radial-gradient(60% 70% at 0% 100%, rgba(243,215,122,.2) 0%, transparent 65%),
+    linear-gradient(150deg, #1AA39A 0%, #0E7A76 50%, #0A4F4E 100%) !important;
+  box-shadow: 0 20px 40px rgba(10,85,82,.32), inset 0 1px 0 rgba(255,255,255,.28) !important;
+}
+.tk-stat { border-radius: 18px !important; background: rgba(255,255,255,.15) !important; border-color: rgba(255,255,255,.22) !important; }
+.tk-chip { border-radius: 999px; transition: transform .25s var(--vt-spring), box-shadow .25s ease !important; }
+.tk-chip:active { transform: scale(.93); }
+.tk-quick { background: var(--vt-card) !important; border-radius: 22px !important; }
+.tk-task { background: var(--vt-card) !important; border: 1px solid var(--vt-line) !important; border-radius: 22px !important; box-shadow: var(--vt-shadow) !important; transition: transform .3s var(--vt-spring), opacity .3s ease !important; }
+.tk-empty { background: var(--vt-card) !important; border-color: #C8DDD6 !important; border-radius: 28px !important; }
+
+/* ---------- دکمه‌های شناور ---------- */
+.fab-installments, .fab-todo {
+  background: linear-gradient(150deg, var(--vt-teal-1) 0%, var(--vt-teal-2) 60%, var(--vt-teal-3) 100%) !important;
+  box-shadow: 0 14px 30px rgba(10,85,82,.4), inset 0 1px 0 rgba(255,255,255,.3) !important;
+  transition: transform .3s var(--vt-spring) !important;
+}
+.fab:active { transform: scale(.88) !important; }
+
+/* ---------- نوار پایین: کپسول سفید با تب فعال تیل ---------- */
+.bottom-nav.meniscus-nav {
+  background: rgba(255,255,255,.86) !important;
+  backdrop-filter: blur(22px) saturate(1.8) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.8) !important;
+  border: 1px solid rgba(255,255,255,.95) !important;
+  box-shadow: 0 16px 40px rgba(10,79,78,.18), 0 3px 10px rgba(10,79,78,.08) !important;
+}
+.bottom-nav.meniscus-nav::before { display: none !important; }
+.bottom-nav.meniscus-nav .nav-btn { color: #7C938F !important; transition: color .25s ease; }
+.bottom-nav.meniscus-nav .nav-btn.active { color: #fff !important; }
+.bottom-nav.meniscus-nav .nav-btn.active .nav-label { font-weight: 800; }
+.meniscus-bead {
+  background-color: transparent !important;
+  background-image: linear-gradient(150deg, var(--vt-teal-1) 0%, var(--vt-teal-2) 65%, var(--vt-teal-3) 100%) !important;
+  box-shadow: 0 8px 18px rgba(14,122,118,.42), inset 0 1px 0 rgba(255,255,255,.35) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.meniscus-bead.is-ready { filter: none !important; }
+/* وقتی هیچ تبی فعال نیست (مثلاً تنظیمات)، کپسول پنهان شود */
+.bottom-nav.meniscus-nav:not(:has(.nav-btn.active)) .meniscus-bead { opacity: 0 !important; transition: opacity .25s ease; }
+
+/* ---------- شیت‌ها ---------- */
+.sheet-overlay { background: rgba(10,40,40,.38) !important; backdrop-filter: blur(10px) saturate(1.3) !important; -webkit-backdrop-filter: blur(10px) saturate(1.3) !important; }
+#sheetOverlay .sheet, .sheet-overlay .sheet {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F1F7F4 100%) !important;
+  border-radius: 32px !important;
+  box-shadow: 0 30px 60px rgba(10,50,50,.3), inset 0 1px 0 #fff !important;
+  animation: vtSheetIn .5s var(--vt-spring) both !important;
+}
+@keyframes vtSheetIn { from { opacity: 0; transform: translateY(40px) scale(.94); } to { opacity: 1; transform: none; } }
+.sheet-handle { background: #CFE1DB !important; width: 44px !important; border-radius: 4px; }
+
+/* ---------- پیام کوتاه (Toast) ---------- */
+.toast {
+  background: #0F1D1C !important;
+  color: #fff !important;
+  border-radius: 18px !important;
+  padding: 13px 20px !important;
+  font-weight: 700;
+  box-shadow: 0 18px 36px rgba(0,0,0,.28) !important;
+  animation: vtToastIn .45s var(--vt-spring) both !important;
+}
+@keyframes vtToastIn { from { opacity: 0; transform: translate(-50%, 24px) scale(.94); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+/* =========================================================
+   انیمیشن‌ها
+   ========================================================= */
+
+/* جابه‌جایی تب: محو + بلور سبک */
+.tab.active { animation-name: vtTabIn !important; animation-duration: .5s !important; animation-timing-function: var(--vt-ease) !important; }
+.tab.slide-from-right { animation-name: vtTabInR !important; }
+.tab.slide-from-left { animation-name: vtTabInL !important; }
+@keyframes vtTabIn  { from { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes vtTabInR { from { opacity: 0; transform: translateX(36px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes vtTabInL { from { opacity: 0; transform: translateX(-36px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ورود پلکانی عناصر (کلاس vt-enter را vital.js موقتاً روی تب فعال می‌گذارد) */
+.tab.vt-enter > *,
+.tab.vt-enter .inst-app > *,
+.tab.vt-enter .todo-app > * {
+  animation: vtRise .65s var(--vt-ease) both;
+  animation-delay: calc(var(--vi, 0) * 70ms);
+}
+.tab.vt-enter .quick-cat-card,
+.tab.vt-enter .an-kpi,
+.tab.vt-enter .entry-row,
+#tab-installments.vt-enter .row,
+.tab.vt-enter .week-cal-day {
+  animation: vtPop .6s var(--vt-spring) both;
+  animation-delay: calc(140ms + var(--vc, 0) * 45ms);
+}
+@keyframes vtRise { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes vtPop  { from { opacity: 0; transform: scale(.82) translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* نبض آرام روی کارت اصلی */
+.balance-hero-card::after { animation: vtDrift 9s ease-in-out infinite alternate; }
+@keyframes vtDrift { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,-16px) scale(1.18); } }
+
+/* لمس: همه‌ی دکمه‌ها کمی فشرده شوند */
+button { -webkit-tap-highlight-color: transparent; }
+
+/* ---------- جشن موفقیت بعد از ثبت ---------- */
+.vt-celebrate {
+  position: fixed; inset: 0; z-index: 120; display: grid; place-items: center;
+  pointer-events: none;
+  background: radial-gradient(75% 55% at 50% 50%, rgba(241,246,241,.94) 0%, rgba(241,246,241,.82) 55%, rgba(241,246,241,0) 100%);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: vtFade 1.7s ease both;
+}
+@keyframes vtFade { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+.vt-check {
+  position: relative; width: 112px; height: 112px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: linear-gradient(150deg, var(--vt-teal-1), var(--vt-teal-3));
+  box-shadow: 0 20px 44px rgba(10,85,82,.4), inset 0 2px 0 rgba(255,255,255,.35);
+  animation: vtCheckPop .7s var(--vt-spring) both;
+}
+.vt-check.is-expense { background: linear-gradient(150deg, #E0775A, #A93D25); box-shadow: 0 20px 44px rgba(160,60,36,.38), inset 0 2px 0 rgba(255,255,255,.3); }
+.vt-check svg { width: 54px; height: 54px; stroke: #fff; fill: none; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: vtDash .5s .3s var(--vt-ease) forwards; }
+.vt-check::before, .vt-check::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid var(--vt-teal-1); opacity: 0;
+  animation: vtRing 1.3s var(--vt-ease) .15s both;
+}
+.vt-check.is-expense::before, .vt-check.is-expense::after { border-color: #E0775A; }
+.vt-check::after { animation-delay: .45s; }
+@keyframes vtCheckPop { from { transform: scale(0) rotate(-25deg); } to { transform: none; } }
+@keyframes vtDash { to { stroke-dashoffset: 0; } }
+@keyframes vtRing { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(2.4); opacity: 0; } }
+.vt-conf {
+  position: absolute; left: 50%; top: 50%; width: 9px; height: 14px; border-radius: 3px;
+  background: var(--c); opacity: 0;
+  animation: vtConf 1.25s cubic-bezier(.15,.7,.3,1) var(--d) both;
+}
+@keyframes vtConf {
+  0% { opacity: 1; transform: translate(-50%,-50%) rotate(0) scale(.5); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)) scale(1); }
+}
+.vt-celebrate-t { position: absolute; top: calc(50% + 84px); text-align: center; color: var(--vt-ink); font-weight: 900; font-size: 20px; animation: vtRise .6s .25s var(--vt-ease) both; }
+.vt-celebrate-t small { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--vt-mute); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tab.active, .tab.vt-enter > *, .tab.vt-enter .quick-cat-card, .tab.vt-enter .an-kpi,
+  .tab.vt-enter .entry-row, .balance-hero-card::after, .vt-conf, .vt-check::before, .vt-check::after { animation: none !important; }
+  .vt-check svg { stroke-dashoffset: 0; animation: none; }
+}
