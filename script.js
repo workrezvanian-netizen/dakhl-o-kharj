@@ -524,63 +524,107 @@ document.querySelectorAll('#tab-settings .settings-group').forEach((details) => 
 });
 
 // ---------- Tabs ----------
+let _lastNonEntryTab = "dashboard";
+
 document.querySelectorAll(".nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.tab;
+    if (target === "entry") {
+      const current = document.querySelector(".tab.active");
+      const curTab = current ? current.id.replace("tab-", "") : "dashboard";
+      if (curTab === "entry") {
+        switchTab(_lastNonEntryTab || "dashboard");
+        return;
+      }
+      if (curTab === "installments") {
+        try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+        if (typeof window.openInstallmentAddSheet === "function") {
+          window.openInstallmentAddSheet();
+        } else {
+          const fab = document.getElementById("fab");
+          if (fab) fab.click();
+        }
+        return;
+      }
+      if (curTab === "todo") {
+        try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+        try {
+          if (typeof setupTodoUI === "function") setupTodoUI();
+          if (typeof piOpenSheet === "function") {
+            piOpenSheet(state.todo && state.todo.openId);
+            return;
+          }
+        } catch (e) { console.warn("todo add", e); }
+        const piFab = document.getElementById("piFab");
+        if (piFab) piFab.click();
+        return;
+      }
+    }
+    switchTab(target);
+  });
 });
 
-/* ---------- Meniscus bottom nav bead ---------- */
+function updateTodoNavBadge() {
+  const dot = document.getElementById("navBadgeTodo");
+  if (!dot) return;
+  try {
+    const lists = (state && state.todo && Array.isArray(state.todo.lists)) ? state.todo.lists : [];
+    let urgent = false;
+    for (const f of lists) {
+      for (const t of (f.tasks || [])) {
+        if (!t.done && t.due && typeof piDayDiff === "function" && piDayDiff(t.due) <= 0) {
+          urgent = true;
+          break;
+        }
+      }
+      if (urgent) break;
+    }
+    dot.hidden = !urgent;
+  } catch (_) {}
+}
+
+/* ---------- Floating Dock Sliding Pill ---------- */
 function moveNavBead(tab, opts = {}) {
   const nav = document.getElementById("bottomNav") || document.querySelector(".bottom-nav");
   const bead = document.getElementById("navBead");
   if (!nav || !bead) return false;
   const tabId = tab || "dashboard";
-  const btn = document.querySelector('.nav-btn[data-tab="' + tabId + '"]')
-    || document.querySelector(".nav-btn.active")
-    || document.querySelector('.nav-btn[data-tab="dashboard"]');
-  if (!btn) return false;
+  const btn = nav.querySelector('.nav-btn[data-tab="' + tabId + '"]');
+
+  // تب ثبت (+) یا تنظیمات بیرون از کپسول ۴تایی است؛ کپسول نرم محو شود
+  if (!btn) {
+    nav.classList.add("bead-hidden");
+    return true;
+  }
 
   const navRect = nav.getBoundingClientRect();
   const btnRect = btn.getBoundingClientRect();
-  // اگر هنوز layout نشده، بعداً دوباره تلاش شود
   if (navRect.width < 20 || btnRect.width < 4) return false;
 
-  // کپسول شیشه‌ای سبک iOS 26: دور آیکون و برچسب، تقریباً هم‌عرض دکمه
-  const beadW = Math.max(60, Math.min(100, Math.round(btnRect.width - 2)));
-  const beadH = Math.max(44, Math.min(56, Math.round(navRect.height - 10)));
-  // رنگ هر تب برای آیکون و برچسبِ فعال
-  nav.querySelectorAll(".nav-btn[data-color]").forEach((b) => {
-    if (!b.style.getPropertyValue("--tab-c")) b.style.setProperty("--tab-c", b.getAttribute("data-color"));
-  });
-  // مرکز دکمه نسبت به نوار
-  let centerX = btnRect.left + btnRect.width / 2 - navRect.left;
-  if (!isFinite(centerX)) return false;
-  centerX = Math.max(beadW / 2, Math.min(navRect.width - beadW / 2, centerX));
-  const left = centerX - beadW / 2;
-  const color = btn.getAttribute("data-color") || "#22C55E";
+  const pad = 4;
+  const beadW = Math.max(48, Math.round(btnRect.width - 2));
+  const rawLeft = btnRect.left - navRect.left + 1;
+  const left = Math.max(pad, Math.min(navRect.width - beadW - pad, rawLeft));
+  if (!isFinite(left)) return false;
 
-  // حرکت «مایع»: وقتی کپسول جابه‌جا می‌شود لحظه‌ای کش می‌آید
-  const prevLeft = parseFloat(bead.style.left);
-  if (bead.classList.contains("is-ready") && isFinite(prevLeft) && Math.abs(prevLeft - left) > 4) {
-    bead.classList.remove("is-liquid");
+  const prevX = parseFloat(bead.dataset.x);
+  const nextX = Math.round(left);
+  if (bead.classList.contains("is-ready") && isFinite(prevX) && Math.abs(prevX - nextX) > 6) {
+    bead.classList.remove("is-traveling");
     void bead.offsetWidth;
-    bead.classList.add("is-liquid");
+    bead.classList.add("is-traveling");
+    clearTimeout(bead._trT);
+    bead._trT = setTimeout(() => bead.classList.remove("is-traveling"), 380);
   }
 
-  // موقعیت مستقیم با left — مطمئن‌تر از فقط CSS variable
+  nav.classList.remove("bead-hidden");
   bead.style.width = beadW + "px";
-  bead.style.height = beadH + "px";
-  bead.style.marginLeft = "0";
-  bead.style.marginTop = (-beadH / 2) + "px";
-  bead.style.left = Math.round(left) + "px";
-  bead.style.top = "50%";
-  bead.style.transform = "translate3d(0,0,0) scale(1)";
-  bead.style.background = color;
-  bead.style.opacity = "1";
-  bead.style.visibility = "visible";
-  bead.style.display = "block";
-  bead.style.setProperty("--bead-x", Math.round(centerX) + "px");
-  bead.style.setProperty("--bead-w", beadW + "px");
-  bead.style.setProperty("--bead-color", color);
+  bead.style.left = "0px";
+  bead.style.marginLeft = "0px";
+  bead.style.marginTop = "0px";
+  bead.style.transform = `translate3d(${nextX}px, 0, 0)`;
+  bead.dataset.x = String(nextX);
+  bead.dataset.w = String(beadW);
   bead.classList.add("is-ready");
   return true;
 }
@@ -593,6 +637,10 @@ function setupMeniscusNavDrag() {
 
   let dragging = false;
   let pointerId = null;
+  let longDrag = false;
+  let startX = 0;
+  let lastX = 0;
+  let lastHoverTab = null;
 
   function tabs() {
     return Array.from(nav.querySelectorAll(".nav-btn"));
@@ -608,47 +656,47 @@ function setupMeniscusNavDrag() {
     });
     return best;
   }
-  function setBeadXFromClient(clientX) {
+  function moveBeadToClient(clientX) {
     const navRect = nav.getBoundingClientRect();
-    let x = clientX - navRect.left;
-    x = Math.max(24, Math.min(navRect.width - 24, x));
-    bead.style.setProperty("--bead-x", x + "px");
+    const beadW = parseFloat(bead.dataset.w) || (navRect.width / Math.max(1, tabs().length)) - 2;
+    const pad = 4;
+    let left = (clientX - navRect.left) - beadW / 2;
+    left = Math.max(pad, Math.min(navRect.width - beadW - pad, left));
+    nav.classList.remove("bead-hidden");
+    bead.style.transform = `translate3d(${Math.round(left)}px, 0, 0) scale(1.03, 0.96)`;
   }
 
-  // درگ دانه: فقط وقتی انگشت واقعاً جابه‌جا شد pointer capture می‌گیریم؛
-  // وگرنه capture زودهنگام باعث می‌شد کلیک به دکمه‌ی تب نرسد و تب عوض نشود.
-  let longDrag = false;
-  let startX = 0;
-  let lastX = 0;
   nav.addEventListener("pointerdown", (e) => {
     if (e.button != null && e.button !== 0) return;
     dragging = true;
     longDrag = false;
     startX = e.clientX;
     lastX = e.clientX;
+    lastHoverTab = null;
     pointerId = e.pointerId;
   });
   nav.addEventListener("pointermove", (e) => {
     if (!dragging || (pointerId != null && e.pointerId !== pointerId)) return;
-    if (!longDrag && Math.abs(e.clientX - startX) > 12) {
+    if (!longDrag && Math.abs(e.clientX - startX) > 10) {
       longDrag = true;
       try { nav.setPointerCapture(pointerId); } catch (_) {}
+      bead.classList.add("is-dragging");
     }
     lastX = e.clientX;
     if (!longDrag) return;
-    bead.classList.add("is-dragging");
-    setBeadXFromClient(e.clientX);
+    moveBeadToClient(e.clientX);
     const near = nearestTab(e.clientX);
-    if (near) {
-      const color = near.getAttribute("data-color") || "#22C55E";
-      bead.style.background = color;
-      bead.style.setProperty("--bead-color", color);
+    tabs().forEach((b) => b.classList.toggle("is-drag-target", b === near));
+    if (near && near.dataset.tab !== lastHoverTab) {
+      lastHoverTab = near.dataset.tab;
+      try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
     }
   });
   function endDrag(e) {
     if (!dragging) return;
     dragging = false;
     bead.classList.remove("is-dragging");
+    tabs().forEach((b) => b.classList.remove("is-drag-target"));
     try { nav.releasePointerCapture(pointerId); } catch (_) {}
     pointerId = null;
     if (!longDrag) return;
@@ -656,7 +704,7 @@ function setupMeniscusNavDrag() {
     if (near && near.dataset.tab) {
       switchTab(near.dataset.tab);
     } else {
-      const active = document.querySelector(".nav-btn.active");
+      const active = nav.querySelector(".nav-btn.active");
       if (active) moveNavBead(active.dataset.tab);
     }
     longDrag = false;
@@ -666,12 +714,15 @@ function setupMeniscusNavDrag() {
 }
 
 
-const _tabOrder = ["todo", "entry", "dashboard", "installments", "analysis", "settings"];
+const _tabOrder = ["dashboard", "analysis", "installments", "todo", "entry", "settings"];
 function switchTab(tab, opts = {}) {
   const prevTab = document.querySelector(".tab.active");
   const prevTabId = prevTab ? prevTab.id.replace("tab-", "") : null;
   const prevIdx = prevTabId ? _tabOrder.indexOf(prevTabId) : -1;
   const nextIdx = _tabOrder.indexOf(tab);
+  if (tab !== "entry" && tab !== "settings") {
+    _lastNonEntryTab = tab;
+  }
 
   // Clean up old transition classes
   document.querySelectorAll(".tab").forEach((t) => {
@@ -691,10 +742,12 @@ function switchTab(tab, opts = {}) {
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
   const navBtn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
   if (navBtn) navBtn.classList.add("active");
-  // دانه Meniscus
   if (typeof moveNavBead === "function") {
     requestAnimationFrame(() => moveNavBead(tab));
   }
+  try {
+    if (prevTabId && prevTabId !== tab && typeof triggerHaptic === "function") triggerHaptic();
+  } catch (_) {}
   if (tab === "entry" && !opts.keepExpenseFilter && expenseListFilter) {
     expenseListFilter = null;
     renderExpenseList();
@@ -713,7 +766,10 @@ function switchTab(tab, opts = {}) {
   if (tab === "analysis") {
     // نمودارها عرض واقعی را فقط وقتی تب دیده می‌شود دارند
     requestAnimationFrame(() => {
-      try { renderAnalysis(); } catch (e) { console.warn("analysis", e); }
+      try {
+        renderAnalysis();
+        if (typeof positionAnalysisSegThumb === "function") positionAnalysisSegThumb();
+      } catch (e) { console.warn("analysis", e); }
     });
   }
   if (tab === "installments" && typeof window.refreshInstallments === "function") {
@@ -726,11 +782,11 @@ function switchTab(tab, opts = {}) {
       if (typeof setupTodoUI === "function") setupTodoUI();
       renderTodo({ enterAnimate: true });
     } catch (e) { console.warn("todo tab", e); }
-    const piFab = document.getElementById("piFab");
-    if (piFab) piFab.hidden = false;
-  } else {
-    const piFab = document.getElementById("piFab");
-    if (piFab) piFab.hidden = true;
+  }
+  const piFab = document.getElementById("piFab");
+  if (piFab) {
+    piFab.hidden = true;
+    piFab.setAttribute("aria-hidden", "true");
   }
 
   // Settings accordions always start closed, whether we're leaving or entering the tab
@@ -742,23 +798,90 @@ function switchTab(tab, opts = {}) {
     setHeaderCompact(tab !== "dashboard");
   }
 
-  // دکمه شناور + اقساط فقط در تب اقساط
+  // دکمه‌های شناور قدیمی همیشه مخفی‌اند؛ دکمه‌ی + هوشمند نوار پایین کار آن‌ها را انجام می‌دهد
   const fab = document.getElementById("fab");
   if (fab) {
-    if (tab === "installments") {
-      fab.hidden = false;
-      fab.setAttribute("aria-hidden", "false");
-    } else {
-      fab.hidden = true;
-      fab.setAttribute("aria-hidden", "true");
-    }
+    fab.hidden = true;
+    fab.setAttribute("aria-hidden", "true");
+  }
+  const dockAdd = document.getElementById("dockAddBtn");
+  if (dockAdd) {
+    const ctxMap = {
+      installments: { ctx: "installments", label: "افزودن قسط جدید" },
+      todo: { ctx: "todo", label: "افزودن کار جدید" },
+      entry: { ctx: "close", label: "بستن فرم ثبت" },
+    };
+    const info = ctxMap[tab] || { ctx: "entry", label: "ثبت تراکنش جدید" };
+    dockAdd.dataset.context = info.ctx;
+    dockAdd.setAttribute("aria-label", info.label);
+    dockAdd.setAttribute("title", info.label);
+  }
+
+  const settingsBtn = document.getElementById("dashSettingsBtn");
+  if (settingsBtn) {
+    const inSettings = tab === "settings";
+    settingsBtn.classList.toggle("is-active", inSettings);
+    const sLbl = inSettings ? "بستن تنظیمات" : "تنظیمات";
+    settingsBtn.setAttribute("aria-label", sLbl);
+    settingsBtn.setAttribute("title", sLbl);
   }
 
   const scrollRoot = document.getElementById("appScroll");
   if (scrollRoot) scrollRoot.scrollTop = 0;
 }
 
-document.getElementById("dashSettingsBtn").addEventListener("click", () => switchTab("settings"));
+function updateHeaderMeta() {
+  const sub = document.getElementById("headerSub");
+  if (sub) {
+    try {
+      const now = new Date();
+      const h = now.getHours();
+      const greet = h < 12 ? "صبح بخیر" : h < 16 ? "ظهر بخیر" : h < 20 ? "عصر بخیر" : "شب بخیر";
+      const days = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+      const j = toJalaali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const dateStr = `${days[now.getDay()]} ${toPersianDigits(j.jd)} ${JALALI_MONTHS[j.jm - 1]}`;
+      sub.textContent = `${greet} · ${dateStr}`;
+    } catch (_) {}
+  }
+  const liveDot = document.getElementById("headerLiveDot");
+  if (liveDot) liveDot.classList.toggle("is-synced", !!(state && state.syncCode));
+  const btn = document.getElementById("dashSettingsBtn");
+  const av = document.getElementById("headerAvatarImg");
+  if (btn && av) {
+    const src = (state && state.profile && state.profile.avatar) ? state.profile.avatar : null;
+    if (src) {
+      av.src = src;
+      av.hidden = false;
+      btn.classList.add("has-avatar");
+    } else {
+      av.hidden = true;
+      btn.classList.remove("has-avatar");
+    }
+  }
+}
+updateHeaderMeta();
+
+document.getElementById("dashSettingsBtn").addEventListener("click", () => {
+  const cur = document.querySelector(".tab.active");
+  if (cur && cur.id === "tab-settings") {
+    switchTab(_lastNonEntryTab || "dashboard");
+  } else {
+    switchTab("settings");
+  }
+});
+
+(function setupHeaderBrandNav() {
+  const brand = document.getElementById("headerBrand");
+  if (!brand) return;
+  const goHome = () => {
+    const cur = document.querySelector(".tab.active");
+    if (!cur || cur.id !== "tab-dashboard") switchTab("dashboard");
+  };
+  brand.addEventListener("click", goHome);
+  brand.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome(); }
+  });
+})();
 
 // ---------- Balance eye toggle ----------
 let _balanceVisible = true;
@@ -1655,19 +1778,15 @@ function quickAddIncome(source) {
   setTimeout(() => document.getElementById("incomeAmount").focus(), 150);
 }
 
-// ---------- Analysis charts ----------
-// =========================================================
-// تب آنالیز — طراحی کامل: حلقه‌های سبک آیفون (Activity Rings)،
-// کارت‌های شاخص با اسپارک‌لاین، منحنی نرم خرج تجمعی، دونات دسته‌ها،
-// ستون‌های کپسولی ۶ ماه، الگوی روزهای هفته و بزرگ‌ترین خرج‌ها.
-// همه‌چیز بر اساس ماهِ دیده‌شده (viewedMonth)
-// =========================================================
-const AN_INCOME = "#00907C";   // روی کارت روشن
-const AN_EXPENSE = "#C9482A";
-const AN_CONTEXT = "#C9CFCC";
-const AN_RING = { expense: "#F2555A", income: "#12A48A", save: "#5B86F2" }; // روی کارت تیره
+// ---------- Analysis charts (v148 — Segmented Insights Engine) ----------
+const AN_INCOME = "#0E8A7E";
+const AN_EXPENSE = "#D15236";
+const AN_CONTEXT = "#B8C6C2";
 const AN_WEEKDAYS = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
 const AN_WEEKDAYS_SHORT = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+
+let _anActiveSub = "overview";
+let _anLastCtx = null;
 
 function anJ(dateStr) {
   const [gy, gm, gd] = String(dateStr || "").split("-").map(Number);
@@ -1681,7 +1800,6 @@ function anMonthItems(list, jy, jm) {
   });
 }
 function anSum(list) { return list.reduce((s, x) => s + (Number(x.amount) || 0), 0); }
-// مبلغ کوتاه: ۱٫۲ میلیون، ۸۵۰ هزار
 function anShort(n) {
   const a = Math.abs(n);
   const sign = n < 0 ? "−" : "";
@@ -1702,21 +1820,23 @@ function anNiceMax(v) {
   return step * p;
 }
 function anPct(n) { return toPersianDigits(Math.round(n)) + "٪"; }
-function anDelta(cur, prev, higherIsGood, prevName) {
-  if (!prev) return cur ? `<span class="an-delta">${prevName} صفر بود</span>` : `<span class="an-delta">—</span>`;
+function anCompactDelta(cur, prev, higherIsGood) {
+  if (!prev) return cur ? `<span class="an-chip-delta">جدید</span>` : "";
   const pct = Math.round(((cur - prev) / Math.abs(prev)) * 100);
-  if (pct === 0) return `<span class="an-delta">مثل ${prevName}</span>`;
+  if (pct === 0) return `<span class="an-chip-delta">بدون تغییر</span>`;
   const up = pct > 0;
   const good = up === higherIsGood;
-  return `<span class="an-delta ${good ? "is-good" : "is-bad"}"><i>${up ? "▲" : "▼"}</i>${toPersianDigits(Math.abs(pct))}٪ ${up ? "بیشتر" : "کمتر"} از ${prevName}</span>`;
+  return `<span class="an-chip-delta ${good ? "is-good" : "is-bad"}">${up ? "▲" : "▼"} ${toPersianDigits(Math.abs(pct))}٪</span>`;
 }
-function anEmpty(msg) { return `<div class="an-empty">${msg}</div>`; }
+function anEmpty(msg) {
+  return `<div class="an-empty">${msg}</div>`;
+}
 
-// منحنی نرم بدون «بیرون‌زدگی» (monotone cubic — Fritsch–Carlson)؛ هرگز زیر صفر نمی‌رود
+// منحنی نرم بدون «بیرون‌زدگی» (monotone cubic — Fritsch–Carlson)
 function anMonotonePath(pts) {
   const n = pts.length;
   if (!n) return "";
-  if (n === 1) return `M${pts[0][0]} ${pts[0][1]}`;
+  if (n === 1) return `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   const dx = [], dy = [], m = [];
   for (let i = 0; i < n - 1; i++) {
     dx[i] = pts[i + 1][0] - pts[i][0];
@@ -1739,7 +1859,6 @@ function anMonotonePath(pts) {
   return d;
 }
 
-// تولتیپ مشترک
 function anTip(host, html, x) {
   let tip = host.querySelector(".an-tip");
   if (!tip) {
@@ -1752,7 +1871,110 @@ function anTip(host, html, x) {
   tip.classList.add("show");
   const w = tip.offsetWidth, hw = host.clientWidth;
   tip.style.left = Math.max(0, Math.min(hw - w, x - w / 2)) + "px";
-  tip.style.top = -(tip.offsetHeight + 6) + "px";
+  tip.style.top = -(tip.offsetHeight + 8) + "px";
+}
+
+function anReduceMotion() {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; }
+}
+
+function anCountUp(el) {
+  const target = Number(el.getAttribute("data-count"));
+  const fmt = el.getAttribute("data-fmt");
+  if (!isFinite(target)) return;
+  const final = el.textContent;
+  if (anReduceMotion() || Math.abs(target) < 1) { el.textContent = final; return; }
+  const f = (v) => {
+    if (fmt === "pct") return anPct(v);
+    if (fmt === "toman") return (v < 0 ? "−" : "") + fmtAmount(Math.round(Math.abs(v)));
+    if (fmt === "days") return toPersianDigits(Math.round(v)) + " روز";
+    return anShort(v);
+  };
+  const dur = 760, t0 = performance.now();
+  const ease = (t) => 1 - Math.pow(1 - t, 4);
+  const tick = (now) => {
+    const t = Math.min(1, (now - t0) / dur);
+    el.textContent = t < 1 ? f(target * ease(t)) : final;
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function positionAnalysisSegThumb() {
+  const wrap = document.getElementById("anSubNav");
+  const thumb = document.getElementById("anSegThumb");
+  if (!wrap || !thumb) return;
+  const btn = wrap.querySelector(".an-seg-btn.active");
+  if (!btn) return;
+  const wr = wrap.getBoundingClientRect();
+  const br = btn.getBoundingClientRect();
+  if (wr.width < 20 || br.width < 10) return;
+  const left = br.left - wr.left;
+  thumb.style.width = Math.round(br.width) + "px";
+  thumb.style.transform = `translate3d(${Math.round(left)}px, 0, 0)`;
+  thumb.classList.add("is-ready");
+}
+
+function anAnimatePanel(panel) {
+  if (!panel) return;
+  const cards = Array.from(panel.children).filter((el) => el.nodeType === 1 && !el.hidden);
+  cards.forEach((el, idx) => {
+    el.classList.add("an-rv");
+    el.classList.remove("is-in");
+    el.style.setProperty("--rv-d", Math.min(idx, 5) * 55 + "ms");
+  });
+  if (anReduceMotion()) {
+    cards.forEach((el) => {
+      el.classList.add("is-in");
+      el.querySelectorAll(".an-donut-seg[data-dash]").forEach((a) => { a.style.strokeDasharray = a.getAttribute("data-dash"); });
+      el.querySelectorAll("[data-w]").forEach((b) => { b.style.width = b.getAttribute("data-w"); });
+    });
+    return;
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    cards.forEach((el) => {
+      el.classList.add("is-in");
+      el.querySelectorAll("[data-count]").forEach(anCountUp);
+      el.querySelectorAll(".an-donut-seg[data-dash]").forEach((a) => { a.style.strokeDasharray = a.getAttribute("data-dash"); });
+      el.querySelectorAll("[data-w]").forEach((b) => { b.style.width = b.getAttribute("data-w"); });
+    });
+  }));
+}
+
+function setAnalysisSubTab(sub) {
+  const tab = document.getElementById("tab-analysis");
+  if (!tab) return;
+  _anActiveSub = sub || "overview";
+  tab.querySelectorAll(".an-seg-btn").forEach((b) => {
+    const isAct = b.dataset.sub === _anActiveSub;
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-selected", isAct ? "true" : "false");
+  });
+  let activePanel = null;
+  tab.querySelectorAll(".an-panel").forEach((p) => {
+    const isAct = p.dataset.anPanel === _anActiveSub;
+    p.hidden = !isAct;
+    p.classList.toggle("active", isAct);
+    if (isAct) activePanel = p;
+  });
+  positionAnalysisSegThumb();
+
+  if (_anLastCtx && activePanel) {
+    // بعد از نمایش پنل، نمودارهای آن با عرض واقعی رندر شوند
+    if (_anActiveSub === "overview") {
+      try { anRenderHeroV2(_anLastCtx); } catch (e) {}
+      try { anRenderKpis(_anLastCtx); } catch (e) {}
+      try { anRenderCumulative(_anLastCtx); } catch (e) {}
+    } else if (_anActiveSub === "categories") {
+      try { anRenderCategories(_anLastCtx); } catch (e) {}
+      try { anRenderIncomeSources(_anLastCtx); } catch (e) {}
+    } else if (_anActiveSub === "trends") {
+      try { anRenderTrend(_anLastCtx); } catch (e) {}
+      try { anRenderWeekdays(_anLastCtx); } catch (e) {}
+      try { anRenderTop(_anLastCtx); } catch (e) {}
+    }
+    anAnimatePanel(activePanel);
+  }
 }
 
 function renderAnalysis() {
@@ -1768,6 +1990,8 @@ function renderAnalysis() {
   if (label) label.textContent = `${monthName} ${toPersianDigits(vm.jy)}`;
   const nextBtn = document.getElementById("anNextMonth");
   if (nextBtn) nextBtn.disabled = isCurrent;
+  const todayPill = document.getElementById("anTodayBtn");
+  if (todayPill) todayPill.hidden = isCurrent;
   const aiTitle = document.querySelector(".ai-card-head h2");
   if (aiTitle) aiTitle.textContent = `تحلیل هوشمند ${isCurrent ? "این ماه" : monthName}`;
 
@@ -1775,187 +1999,230 @@ function renderAnalysis() {
   const exp = anMonthItems(state.expenses, vm.jy, vm.jm);
   const pInc = anMonthItems(state.incomes, pm.jy, pm.jm);
   const pExp = anMonthItems(state.expenses, pm.jy, pm.jm);
-  // ماه جاری هنوز تمام نشده؛ با همان چند روزِ اولِ ماه قبل مقایسه کن تا درصدها گمراه‌کننده نباشند
   const cutDay = isCurrent ? todayJalali().jd : 99;
   const upToCut = (list) => list.filter((x) => { const j = anJ(x.date); return j && j.jd <= cutDay; });
   const pIncSame = upToCut(pInc), pExpSame = upToCut(pExp);
   const cmpName = isCurrent ? `${toPersianDigits(cutDay)} روز اول ${prevName}` : prevName;
-  // ۶ ماه منتهی به ماه دیده‌شده (برای اسپارک‌لاین‌ها و ستون‌ها)
+
   const months = [];
   for (let i = 5; i >= 0; i--) {
     const m = addMonthsJalali(vm.jy, vm.jm, -i);
-    months.push({ ...m, inc: anSum(anMonthItems(state.incomes, m.jy, m.jm)), exp: anSum(anMonthItems(state.expenses, m.jy, m.jm)) });
+    months.push({
+      ...m,
+      inc: anSum(anMonthItems(state.incomes, m.jy, m.jm)),
+      exp: anSum(anMonthItems(state.expenses, m.jy, m.jm))
+    });
   }
   const ctx = { vm, pm, monthName, prevName, isCurrent, inc, exp, pInc, pExp, pIncSame, pExpSame, cmpName, months };
+  _anLastCtx = ctx;
 
-  [anRenderRings, anRenderKpis, anRenderCumulative, anRenderCategories, anRenderTrend, anRenderWeekdays, anRenderTop].forEach((fn) => {
+  // اطمینان از فعال بودن زیرتب درست
+  tab.querySelectorAll(".an-seg-btn").forEach((b) => {
+    const isAct = b.dataset.sub === _anActiveSub;
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-selected", isAct ? "true" : "false");
+  });
+  let activePanel = null;
+  tab.querySelectorAll(".an-panel").forEach((p) => {
+    const isAct = p.dataset.anPanel === _anActiveSub;
+    p.hidden = !isAct;
+    p.classList.toggle("active", isAct);
+    if (isAct) activePanel = p;
+  });
+
+  [anRenderHeroV2, anRenderKpis, anRenderCumulative, anRenderCategories, anRenderIncomeSources, anRenderTrend, anRenderWeekdays, anRenderTop].forEach((fn) => {
     try { fn(ctx); } catch (e) { console.warn("analysis", fn.name, e); }
   });
-  anSetupReveal();
+
+  if (tab.classList.contains("active")) {
+    positionAnalysisSegThumb();
+    anAnimatePanel(activePanel);
+  }
 }
 
-// هر بخش وقتی وارد صفحه شد ظاهر می‌شود و نمودارهایش همان لحظه جان می‌گیرند
-let _anObserver = null;
-function anReduceMotion() {
-  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; }
-}
-function anCountUp(el) {
-  const target = Number(el.getAttribute("data-count"));
-  const fmt = el.getAttribute("data-fmt");
-  if (!isFinite(target)) return;
-  const f = fmt === "pct" ? (v) => anPct(v) : (v) => anShort(v);
-  const final = el.textContent;
-  if (anReduceMotion() || Math.abs(target) < 1) { el.textContent = final; return; }
-  const dur = 900, t0 = performance.now();
-  const ease = (t) => 1 - Math.pow(1 - t, 4);
-  const tick = (now) => {
-    const t = Math.min(1, (now - t0) / dur);
-    el.textContent = t < 1 ? f(target * ease(t)) : final;
-    if (t < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-function anInView(el) {
-  if (el.classList.contains("is-in")) return;
-  el.classList.add("is-in");
-  el.querySelectorAll("[data-count]").forEach(anCountUp);
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    el.querySelectorAll(".an-ring-arc").forEach((a) => { a.style.strokeDashoffset = a.getAttribute("data-off"); });
-    el.querySelectorAll(".an-donut-seg[data-dash]").forEach((a) => { a.style.strokeDasharray = a.getAttribute("data-dash"); });
-  }));
-}
-function anSetupReveal() {
-  const tab = document.getElementById("tab-analysis");
-  if (!tab) return;
-  const secs = Array.from(tab.children).filter((el) => el.nodeType === 1);
-  if (_anObserver) { _anObserver.disconnect(); _anObserver = null; }
-  secs.forEach((el) => {
-    el.classList.add("an-rv");
-    el.classList.remove("is-in");
-    el.style.removeProperty("--rv-d");
-  });
-  // تب پنهان است (رندر پس‌زمینه) — وقتی باز شد دوباره رندر می‌شود
-  if (!tab.classList.contains("active")) return;
-  if (anReduceMotion() || !("IntersectionObserver" in window)) { secs.forEach(anInView); return; }
-  const root = document.getElementById("appScroll");
-  _anObserver = new IntersectionObserver((entries) => {
-    let k = 0;
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      e.target.style.setProperty("--rv-d", (k++ * 70) + "ms");
-      anInView(e.target);
-      _anObserver && _anObserver.unobserve(e.target);
-    });
-  }, { root: root && root.scrollHeight > root.clientHeight ? root : null, threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-  secs.forEach((el) => _anObserver.observe(el));
-}
-
-// ---- ۱) حلقه‌ها (سبک Activity Rings آیفون)
-function anRingSvg(rings) {
-  const S = 200, C = S / 2, SW = 18, GAP = 4;
-  let defs = "", body = "";
-  rings.forEach((r, i) => {
-    const rad = C - SW / 2 - 2 - i * (SW + GAP);
-    const circ = 2 * Math.PI * rad;
-    const p = Math.max(0, r.pct);
-    const first = Math.min(p, 1);
-    const over = Math.max(0, Math.min(p - 1, 1));
-    body += `<circle cx="${C}" cy="${C}" r="${rad}" fill="none" stroke="${r.color}" stroke-opacity=".2" stroke-width="${SW}"/>`;
-    if (p > 0) {
-      body += `<circle class="an-ring-arc" cx="${C}" cy="${C}" r="${rad}" fill="none" stroke="${r.color}" stroke-width="${SW}" stroke-linecap="round"
-        stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circ.toFixed(1)}" data-off="${(circ * (1 - Math.max(first, 0.004))).toFixed(1)}"
-        transform="rotate(-90 ${C} ${C})" style="transition-delay:${i * 0.12}s"/>`;
-    }
-    if (over > 0) {
-      // دور دوم: کمی تیره‌تر با سایه‌ی سرِ حلقه، مثل وقتی هدف آیفون رد می‌شود
-      defs += `<filter id="anRingShadow${i}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#000" flood-opacity=".55"/></filter>`;
-      body += `<circle class="an-ring-arc" cx="${C}" cy="${C}" r="${rad}" fill="none" stroke="${r.color}" stroke-width="${SW}" stroke-linecap="round"
-        stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circ.toFixed(1)}" data-off="${(circ * (1 - over)).toFixed(1)}"
-        transform="rotate(-90 ${C} ${C})" filter="url(#anRingShadow${i})" style="transition-delay:${0.5 + i * 0.12}s"/>`;
-    }
-  });
-  return `<svg viewBox="0 0 ${S} ${S}" class="an-rings-svg" role="img" aria-label="حلقه‌های ماه"><defs>${defs}</defs>${body}</svg>`;
-}
-function anRenderRings(c) {
-  const host = document.getElementById("anRings");
+// ---- ۱) کارت هیرو جریان نقدی ماه (یکپارچه با زبان طراحی تیل)
+function anRenderHeroV2(c) {
+  const host = document.getElementById("anHeroV2");
   if (!host) return;
-  const ti = anSum(c.inc), te = anSum(c.exp);
-  const pi = anSum(c.pInc), pe = anSum(c.pExp);
-  const rate = ti > 0 ? (ti - te) / ti : 0;
-  const rings = [
-    { key: "expense", label: "مخارج", color: AN_RING.expense, pct: pe ? te / pe : (te ? 1 : 0),
-      value: anShort(te), count: te, fmt: "short", of: pe ? `از ${anShort(pe)} ${c.prevName}` : `${c.prevName} خرجی نداشت` },
-    { key: "income", label: "درآمد", color: AN_RING.income, pct: pi ? ti / pi : (ti ? 1 : 0),
-      value: anShort(ti), count: ti, fmt: "short", of: pi ? `از ${anShort(pi)} ${c.prevName}` : `${c.prevName} درآمدی نداشت` },
-    { key: "save", label: "پس‌انداز", color: AN_RING.save, pct: Math.max(0, rate),
-      value: ti > 0 ? anPct(rate * 100) : "—", count: ti > 0 ? Math.max(0, rate * 100) : null, fmt: "pct", of: ti > 0 ? (rate >= 0 ? "از درآمد این ماه" : "خرج بیشتر از درآمد") : "درآمدی ثبت نشده" }
-  ];
-  host.innerHTML = `
-    <div class="an-rings-wrap">${anRingSvg(rings)}</div>
-    <ul class="an-rings-legend">${rings.map((r) => `
-      <li style="--rc:${r.color}">
-        <span class="an-rl-label">${r.label}</span>
-        <strong${r.count != null ? ` data-count="${r.count}" data-fmt="${r.fmt}"` : ""}>${r.value}</strong>
-        <small>${r.of}${r.key !== "save" && r.pct ? `، ${anPct(r.pct * 100)}` : ""}</small>
-      </li>`).join("")}
-    </ul>`;
-}
-
-// ---- ۲) شاخص‌ها با اسپارک‌لاین ۶ ماه
-function anSpark(values, color) {
-  const W = 100, H = 28;
-  const max = Math.max(...values, 1);
-  const pts = values.map((v, i) => [2 + (i / (values.length - 1)) * (W - 4), H - 3 - (v / max) * (H - 6)]);
-  const d = anMonotonePath(pts);
-  const last = pts[pts.length - 1];
-  return `<svg class="an-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-    <path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    <path d="M${last[0]} ${last[1]}h0" stroke="${color}" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
-}
-function anRenderKpis(c) {
-  const el = document.getElementById("anKpis");
-  if (!el) return;
   const ti = anSum(c.inc), te = anSum(c.exp);
   const pi = anSum(c.pIncSame), pe = anSum(c.pExpSame);
   const bal = ti - te;
-  const monthLen = jalaaliMonthLength(c.vm.jy, c.vm.jm);
-  const daysSoFar = c.isCurrent ? todayJalali().jd : monthLen;
-  const daily = daysSoFar ? te / daysSoFar : 0;
-  const forecast = c.isCurrent && daysSoFar < monthLen ? daily * monthLen : null;
-  const incSeries = c.months.map((m) => m.inc);
-  const expSeries = c.months.map((m) => m.exp);
-  const balSeries = c.months.map((m) => Math.max(0, m.inc - m.exp));
+  const hasAny = ti > 0 || te > 0;
+  const rate = ti > 0 ? ((ti - te) / ti) * 100 : null;
+  const spentPct = ti > 0 ? Math.min(100, (te / ti) * 100) : (te > 0 ? 100 : 0);
 
-  el.innerHTML = `
-    <div class="an-kpi">
-      <span class="an-kpi-label"><i style="background:${AN_INCOME}"></i>درآمد</span>
-      <strong data-count="${ti}" data-fmt="short">${anShort(ti)}</strong>
-      ${anDelta(ti, pi, true, c.cmpName)}
-      ${anSpark(incSeries, AN_INCOME)}
+  let badgeText = "بدون تراکنش";
+  let badgeClass = "";
+  if (hasAny) {
+    if (ti === 0) {
+      badgeText = "درآمدی ثبت نشده";
+      badgeClass = "is-warn";
+    } else if (rate >= 30) {
+      badgeText = `عالی · \u200F${anPct(rate)} پس‌انداز`;
+      badgeClass = "is-good";
+    } else if (rate >= 10) {
+      badgeText = `متعادل · \u200F${anPct(rate)} پس‌انداز`;
+      badgeClass = "is-mid";
+    } else if (rate >= 0) {
+      badgeText = `لب مرز · \u200F${anPct(rate)} پس‌انداز`;
+      badgeClass = "is-warn";
+    } else {
+      badgeText = `کسری ${anShort(Math.abs(bal))}`;
+      badgeClass = "is-bad";
+    }
+  }
+
+  let flowHint = "هنوز تراکنشی در این ماه ثبت نشده";
+  if (ti > 0 && te === 0) flowHint = "تا الان هیچ خرجی ثبت نشده — ۱۰۰٪ درآمد باقی مانده";
+  else if (ti > 0 && te <= ti) flowHint = `${anPct((te / ti) * 100)} از درآمد این ماه خرج شده`;
+  else if (ti > 0 && te > ti) flowHint = `مخارج ${anPct(((te - ti) / ti) * 100)} بیشتر از درآمد بوده`;
+  else if (ti === 0 && te > 0) flowHint = "برای محاسبه نرخ پس‌انداز، درآمد این ماه رو ثبت کن";
+
+  host.classList.toggle("is-neg", bal < 0);
+  const balPrefix = bal < 0 ? "−" : "";
+  host.innerHTML = `
+    <div class="an-hero-top">
+      <span class="an-hero-eyebrow">تراز خالص ${c.isCurrent ? "این ماه" : c.monthName}</span>
+      <span class="an-health-badge ${badgeClass}">${badgeText}</span>
     </div>
-    <div class="an-kpi">
-      <span class="an-kpi-label"><i style="background:${AN_EXPENSE}"></i>مخارج</span>
-      <strong data-count="${te}" data-fmt="short">${anShort(te)}</strong>
-      ${anDelta(te, pe, false, c.cmpName)}
-      ${anSpark(expSeries, AN_EXPENSE)}
+    <div class="an-hero-balance">
+      <strong data-count="${bal}" data-fmt="toman">${balPrefix}${fmtAmount(Math.abs(bal))}</strong>
+      <span class="an-hero-unit">تومان</span>
     </div>
-    <div class="an-kpi">
-      <span class="an-kpi-label"><i style="background:#5B86F2"></i>مانده</span>
-      <strong class="${bal < 0 ? "is-neg" : ""}" data-count="${bal}" data-fmt="short">${anShort(bal)}</strong>
-      <span class="an-delta">${ti > 0 ? (bal >= 0 ? `${anPct((bal / ti) * 100)} درآمد ماند` : "بیشتر از درآمد خرج شد") : "درآمدی ثبت نشده"}</span>
-      ${anSpark(balSeries, "#5B86F2")}
+    <div class="an-flow-block">
+      <div class="an-flow-track">
+        <div class="an-flow-fill ${te > ti && ti > 0 ? "is-over" : ""}" style="width:0%" data-w="${spentPct.toFixed(1)}%"></div>
+      </div>
+      <div class="an-flow-caption">
+        <span>${flowHint}</span>
+        ${ti > 0 ? `<span>${anPct(Math.min(999, (te / ti) * 100))}</span>` : ""}
+      </div>
     </div>
-    <div class="an-kpi">
-      <span class="an-kpi-label"><i style="background:#8A938F"></i>خرج روزانه</span>
-      <strong data-count="${daily}" data-fmt="short">${anShort(daily)}</strong>
-      <span class="an-delta">${forecast ? `پیش‌بینی آخر ماه: ${anShort(forecast)}` : `میانگین ${toPersianDigits(monthLen)} روز`}</span>
-      <span class="an-kpi-foot">۶ ماه اخیر</span>
+    <div class="an-hero-chips">
+      <div class="an-hero-chip">
+        <span class="an-hero-chip-ico is-inc">
+          <svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        </span>
+        <div class="an-hero-chip-body">
+          <span class="an-hero-chip-row"><small>درآمد</small>${anCompactDelta(ti, pi, true)}</span>
+          <b>${anShort(ti)}</b>
+        </div>
+      </div>
+      <div class="an-hero-chip">
+        <span class="an-hero-chip-ico is-exp">
+          <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9"/></svg>
+        </span>
+        <div class="an-hero-chip-body">
+          <span class="an-hero-chip-row"><small>مخارج</small>${anCompactDelta(te, pe, false)}</span>
+          <b>${anShort(te)}</b>
+        </div>
+      </div>
     </div>`;
-  const foot = el.querySelector(".an-kpi-foot");
-  if (foot) foot.outerHTML = anSpark(c.months.map((m) => m.exp / jalaaliMonthLength(m.jy, m.jm)), "#8A938F");
 }
 
-// ---- ۳) روند تجمعی خرج در ماه، در برابر ماه قبل (منحنی نرم + گرادیان)
+// ---- ۲) چهار شاخص مکمل و بدون تکرار
+function anSpark(values, color) {
+  const W = 100, H = 26;
+  const max = Math.max(...values, 1);
+  const pts = values.map((v, i) => [2 + (i / Math.max(1, values.length - 1)) * (W - 4), H - 3 - (v / max) * (H - 6)]);
+  const d = anMonotonePath(pts);
+  const last = pts[pts.length - 1];
+  return `<svg class="an-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${color}"/></svg>`;
+}
+
+function anRenderKpis(c) {
+  const el = document.getElementById("anKpis");
+  if (!el) return;
+  const te = anSum(c.exp);
+  const peFull = anSum(c.pExp);
+  const monthLen = jalaaliMonthLength(c.vm.jy, c.vm.jm);
+  const daysSoFar = Math.max(1, c.isCurrent ? todayJalali().jd : monthLen);
+  const daily = te / daysSoFar;
+  const dailySeries = c.months.map((m) => m.exp / jalaaliMonthLength(m.jy, m.jm));
+
+  // روزهای بدون خرج
+  const spentDays = new Set();
+  const perDay = {};
+  c.exp.forEach((x) => {
+    const j = anJ(x.date);
+    if (j && j.jd >= 1 && j.jd <= daysSoFar) {
+      spentDays.add(j.jd);
+      perDay[j.jd] = (perDay[j.jd] || 0) + (Number(x.amount) || 0);
+    }
+  });
+  const noSpendDays = Math.max(0, daysSoFar - spentDays.size);
+  const noSpendPct = Math.round((noSpendDays / daysSoFar) * 100);
+
+  // کارت دوم: پیش‌بینی آخر ماه (در ماه جاری) یا پرخرج‌ترین روز (در ماه‌های گذشته)
+  let card2Html = "";
+  if (c.isCurrent && daysSoFar < monthLen) {
+    const forecast = daily * monthLen;
+    let cmpTxt = `بر اساس ${toPersianDigits(daysSoFar)} روز گذشته`;
+    let cmpCls = "";
+    if (peFull > 0 && forecast > 0) {
+      const pct = Math.round(((forecast - peFull) / peFull) * 100);
+      if (pct !== 0) {
+        cmpTxt = `${pct > 0 ? "▲" : "▼"} ${toPersianDigits(Math.abs(pct))}٪ نسبت به کل ${c.prevName}`;
+        cmpCls = pct > 0 ? "is-bad" : "is-good";
+      }
+    }
+    card2Html = `
+      <div class="an-metric">
+        <span class="an-metric-head">
+          <span class="an-metric-dot" style="background:#D99B26"></span>
+          <span>پیش‌بینی پایان ماه</span>
+        </span>
+        <strong data-count="${forecast}" data-fmt="short">${anShort(forecast)}</strong>
+        <span class="an-metric-sub ${cmpCls}">${cmpTxt}</span>
+      </div>`;
+  } else {
+    let peakDay = null, peakVal = 0;
+    Object.entries(perDay).forEach(([d, v]) => { if (v > peakVal) { peakVal = v; peakDay = +d; } });
+    card2Html = `
+      <div class="an-metric">
+        <span class="an-metric-head">
+          <span class="an-metric-dot" style="background:${AN_EXPENSE}"></span>
+          <span>پرخرج‌ترین روز</span>
+        </span>
+        <strong${peakVal ? ` data-count="${peakVal}" data-fmt="short"` : ""}>${peakVal ? anShort(peakVal) : "—"}</strong>
+        <span class="an-metric-sub">${peakDay ? `${toPersianDigits(peakDay)} ${c.monthName}` : "خرجی ثبت نشده"}</span>
+      </div>`;
+  }
+
+  const avgTx = c.exp.length ? te / c.exp.length : 0;
+
+  el.innerHTML = `
+    <div class="an-metric">
+      <span class="an-metric-head">
+        <span class="an-metric-dot" style="background:${AN_EXPENSE}"></span>
+        <span>میانگین روزانه</span>
+      </span>
+      <strong data-count="${daily}" data-fmt="short">${anShort(daily)}</strong>
+      ${anSpark(dailySeries, AN_EXPENSE)}
+    </div>
+    ${card2Html}
+    <div class="an-metric">
+      <span class="an-metric-head">
+        <span class="an-metric-dot" style="background:${AN_INCOME}"></span>
+        <span>روزهای بدون خرج</span>
+      </span>
+      <strong data-count="${noSpendDays}" data-fmt="days">${toPersianDigits(noSpendDays)} روز</strong>
+      <div class="an-mini-bar"><span style="width:0%" data-w="${noSpendPct}%"></span></div>
+      <span class="an-metric-sub">${toPersianDigits(noSpendPct)}٪ از ${toPersianDigits(daysSoFar)} روز</span>
+    </div>
+    <div class="an-metric">
+      <span class="an-metric-head">
+        <span class="an-metric-dot" style="background:#5677B8"></span>
+        <span>میانگین هر خرید</span>
+      </span>
+      <strong${avgTx ? ` data-count="${avgTx}" data-fmt="short"` : ""}>${avgTx ? anShort(avgTx) : "—"}</strong>
+      <span class="an-metric-sub">${toPersianDigits(c.exp.length)} خرج، ${toPersianDigits(c.inc.length)} درآمد</span>
+    </div>`;
+}
+
+// ---- ۳) روند تجمعی خرج در ماه + خط سرعت متعادل درآمد
 function anCumulative(items, len) {
   const perDay = new Array(len + 1).fill(0);
   items.forEach((x) => { const j = anJ(x.date); if (j && j.jd <= len) perDay[j.jd] += Number(x.amount) || 0; });
@@ -1963,25 +2230,33 @@ function anCumulative(items, len) {
   for (let d = 1; d <= len; d++) out[d] = out[d - 1] + perDay[d];
   return out;
 }
+
 function anRenderCumulative(c) {
   const host = document.getElementById("anCumChart");
   const note = document.getElementById("anCumNote");
+  const pacePill = document.getElementById("anPacePill");
   if (!host) return;
   const len = jalaaliMonthLength(c.vm.jy, c.vm.jm);
   const pLen = jalaaliMonthLength(c.pm.jy, c.pm.jm);
-  const upto = c.isCurrent ? todayJalali().jd : len;
+  const upto = c.isCurrent ? Math.min(len, todayJalali().jd) : len;
   const cur = anCumulative(c.exp, len);
   const prev = anCumulative(c.pExp, pLen);
+  const ti = anSum(c.inc);
+
   if (!c.exp.length && !c.pExp.length) {
     host.innerHTML = anEmpty("برای این ماه و ماه قبل خرجی ثبت نشده");
     if (note) note.textContent = "";
+    if (pacePill) pacePill.hidden = true;
     return;
   }
-  const W = host.clientWidth || 320, H = 200;
-  const pad = { l: 6, r: 56, t: 16, b: 26 };
+
+  const W = host.clientWidth || 320, H = 204;
+  const pad = { l: 8, r: 54, t: 16, b: 26 };
   const maxDays = Math.max(len, pLen);
-  const maxV = anNiceMax(Math.max(cur[upto], prev[pLen], 1));
-  const x = (d) => pad.l + ((d - 1) / (maxDays - 1)) * (W - pad.l - pad.r);
+  const maxSpend = Math.max(cur[upto], prev[pLen], 1);
+  const showPaceGuide = ti > 0 && ti <= maxSpend * 2.8;
+  const maxV = anNiceMax(showPaceGuide ? Math.max(maxSpend, ti) : maxSpend);
+  const x = (d) => pad.l + ((d - 1) / Math.max(1, maxDays - 1)) * (W - pad.l - pad.r);
   const y = (v) => pad.t + (1 - v / maxV) * (H - pad.t - pad.b);
   const pts = (arr, n) => { const p = []; for (let d = 1; d <= n; d++) p.push([x(d), y(arr[d])]); return p; };
 
@@ -1995,43 +2270,61 @@ function anRenderCumulative(c) {
   [1, 10, 20, maxDays].forEach((d) => {
     ticks += `<text x="${x(d).toFixed(1)}" y="${H - 6}" class="an-axis" text-anchor="middle">${toPersianDigits(d)}</text>`;
   });
+
   const curPts = pts(cur, upto);
   const curPath = anMonotonePath(curPts);
-  const area = curPath + `L${x(upto).toFixed(1)} ${y(0).toFixed(1)}L${x(1).toFixed(1)} ${y(0).toFixed(1)}Z`;
+  const area = curPts.length > 1
+    ? curPath + `L${x(upto).toFixed(1)} ${y(0).toFixed(1)}L${x(1).toFixed(1)} ${y(0).toFixed(1)}Z`
+    : "";
   const endX = x(upto), endY = y(cur[upto]);
+  const paceLine = showPaceGuide
+    ? `<line x1="${x(1).toFixed(1)}" y1="${y(0).toFixed(1)}" x2="${x(len).toFixed(1)}" y2="${y(ti).toFixed(1)}" stroke="${AN_INCOME}" stroke-width="1.5" stroke-dasharray="4 4" opacity=".55"/>`
+    : "";
 
   host.innerHTML = `
     <div class="an-legend">
       <span><i style="background:${AN_EXPENSE}"></i>${c.isCurrent ? "این ماه" : c.monthName}</span>
       <span><i style="background:${AN_CONTEXT}"></i>${c.prevName}</span>
+      ${showPaceGuide ? `<span><i style="background:${AN_INCOME};opacity:.7"></i>سقف درآمد</span>` : ""}
     </div>
     <div class="an-plot">
       <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="روند تجمعی مخارج">
         <defs>
           <linearGradient id="anCumGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${AN_EXPENSE}" stop-opacity=".28"/>
+            <stop offset="0%" stop-color="${AN_EXPENSE}" stop-opacity=".22"/>
             <stop offset="100%" stop-color="${AN_EXPENSE}" stop-opacity="0"/>
           </linearGradient>
         </defs>
         ${grid}${ticks}
-        <path d="${anMonotonePath(pts(prev, pLen))}" fill="none" stroke="${AN_CONTEXT}" stroke-width="2" stroke-linecap="round"/>
-        <path d="${area}" fill="url(#anCumGrad)"/>
-        <path class="an-draw" d="${curPath}" fill="none" stroke="${AN_EXPENSE}" stroke-width="2.4" stroke-linecap="round" pathLength="1"/>
+        ${paceLine}
+        <path d="${anMonotonePath(pts(prev, pLen))}" fill="none" stroke="${AN_CONTEXT}" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/>
+        ${area ? `<path d="${area}" fill="url(#anCumGrad)"/>` : ""}
+        <path class="an-draw" d="${curPath}" fill="none" stroke="${AN_EXPENSE}" stroke-width="2.6" stroke-linecap="round" pathLength="1"/>
         <circle cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="9" fill="${AN_EXPENSE}" opacity=".18" class="an-pulse"/>
         <circle cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="4.5" fill="${AN_EXPENSE}" stroke="#fff" stroke-width="2"/>
         <line class="an-cross" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" visibility="hidden"/>
         <circle class="an-cross-dot" r="4.5" fill="${AN_EXPENSE}" stroke="#fff" stroke-width="2" visibility="hidden"/>
-        <circle class="an-cross-dot2" r="4" fill="#AEB6B3" stroke="#fff" stroke-width="2" visibility="hidden"/>
+        <circle class="an-cross-dot2" r="4" fill="#9AA8A4" stroke="#fff" stroke-width="2" visibility="hidden"/>
       </svg>
     </div>`;
 
+  const same = prev[Math.min(upto, pLen)];
+  const now = cur[upto];
+  if (pacePill) {
+    if (same > 0) {
+      const pct = Math.round(((now - same) / same) * 100);
+      pacePill.hidden = false;
+      pacePill.className = "an-pace-pill " + (pct > 0 ? "is-bad" : pct < 0 ? "is-good" : "");
+      pacePill.textContent = pct === 0 ? "برابر ماه قبل" : `${pct > 0 ? "▲" : "▼"} ${toPersianDigits(Math.abs(pct))}٪`;
+    } else {
+      pacePill.hidden = true;
+    }
+  }
   if (note) {
-    const same = prev[Math.min(upto, pLen)];
-    const now = cur[upto];
     let txt = `${c.isCurrent ? "تا امروز" : "در کل ماه"} <b>${anShort(now)} تومان</b> خرج شده`;
     if (same > 0) {
       const pct = Math.round(((now - same) / same) * 100);
-      txt += pct === 0 ? `؛ مثل ${c.prevName}.` : `؛ <b class="${pct > 0 ? "is-bad" : "is-good"}">${toPersianDigits(Math.abs(pct))}٪ ${pct > 0 ? "بیشتر" : "کمتر"}</b> از ${c.isCurrent ? "همین موقع در " : ""}${c.prevName}.`;
+      txt += pct === 0 ? `؛ دقیقاً مشابه ${c.prevName}.` : `؛ <b class="${pct > 0 ? "is-bad" : "is-good"}">${toPersianDigits(Math.abs(pct))}٪ ${pct > 0 ? "بیشتر" : "کمتر"}</b> از ${c.isCurrent ? "همین موقع در " : ""}${c.prevName}.`;
     } else txt += ".";
     note.innerHTML = txt;
   }
@@ -2044,11 +2337,11 @@ function anRenderCumulative(c) {
   const onMove = (e) => {
     const r = svg.getBoundingClientRect();
     const px = (e.clientX - r.left) * (W / r.width);
-    let d = Math.round(1 + ((px - pad.l) / (W - pad.l - pad.r)) * (maxDays - 1));
+    let d = Math.round(1 + ((px - pad.l) / Math.max(1, W - pad.l - pad.r)) * (maxDays - 1));
     d = Math.max(1, Math.min(maxDays, d));
     const cx = x(d);
     cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
-    let html = `<b>روز ${toPersianDigits(d)}</b>`;
+    let html = `<b>روز ${toPersianDigits(d)} ${c.monthName}</b>`;
     if (d <= upto) {
       dot.setAttribute("cx", cx); dot.setAttribute("cy", y(cur[d])); dot.setAttribute("visibility", "visible");
       html += `<span><i style="background:${AN_EXPENSE}"></i>${c.isCurrent ? "این ماه" : c.monthName}: ${fmtAmount(cur[d])}</span>`;
@@ -2068,8 +2361,7 @@ function anRenderCumulative(c) {
   svg.addEventListener("pointerleave", onLeave);
 }
 
-// ---- ۴) دسته‌ها: دونات حلقه‌ای + فهرست
-// رنگ هر دسته: رنگ خود کاربر اگر تعریف شده؛ وگرنه (یا اگر تکراری بود) رنگ آزادِ بعدی از پالت
+// ---- ۴) دسته‌ها: دونات تعاملی + باز شدن ریز تراکنش‌های هر دسته
 function anCategoryColors(names) {
   const used = new Set();
   const out = {};
@@ -2077,7 +2369,7 @@ function anCategoryColors(names) {
     const own = (state.categories || []).find((c) => c.name === name);
     let color = own ? catColor(name) : null;
     if (!color || used.has(color.toUpperCase())) {
-      color = CATEGORY_COLORS.find((cc) => !used.has(cc.toUpperCase())) || "#AEB6B3";
+      color = CATEGORY_COLORS.find((cc) => !used.has(cc.toUpperCase())) || "#9AA8A4";
     }
     used.add(color.toUpperCase());
     out[name] = color;
@@ -2090,41 +2382,71 @@ function anRenderCategories(c) {
   if (!host) return;
   const total = anSum(c.exp);
   if (!total) { host.innerHTML = anEmpty("در این ماه خرجی ثبت نشده"); return; }
-  const by = {}, pby = {};
-  c.exp.forEach((x) => { const k = x.category || "سایر"; by[k] = (by[k] || 0) + (Number(x.amount) || 0); });
-  c.pExpSame.forEach((x) => { const k = x.category || "سایر"; pby[k] = (pby[k] || 0) + (Number(x.amount) || 0); });
+
+  const by = {}, pby = {}, itemsBy = {};
+  c.exp.forEach((x) => {
+    const k = x.category || "سایر";
+    by[k] = (by[k] || 0) + (Number(x.amount) || 0);
+    if (!itemsBy[k]) itemsBy[k] = [];
+    itemsBy[k].push(x);
+  });
+  c.pExpSame.forEach((x) => {
+    const k = x.category || "سایر";
+    pby[k] = (pby[k] || 0) + (Number(x.amount) || 0);
+  });
+
   const sorted = Object.entries(by).sort((a, b) => b[1] - a[1]);
   const colors = anCategoryColors(sorted.slice(0, 6).map((r) => r[0]));
-  let rows = sorted.map(([name, amt]) => ({ name, amt, prev: pby[name] || 0, color: colors[name] || "#AEB6B3", icon: catIcon(name) }));
+  let rows = sorted.map(([name, amt]) => ({
+    name,
+    amt,
+    prev: pby[name] || 0,
+    color: colors[name] || "#9AA8A4",
+    icon: catIcon(name),
+    isOther: false,
+    items: (itemsBy[name] || []).slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))
+  }));
   if (rows.length > 6) {
     const rest = rows.slice(5);
     rows = rows.slice(0, 5);
-    rows.push({ name: "سایر دسته‌ها", amt: rest.reduce((s, r) => s + r.amt, 0), prev: rest.reduce((s, r) => s + r.prev, 0), color: "#AEB6B3", icon: "package" });
+    rows.push({
+      name: "سایر دسته‌ها",
+      amt: rest.reduce((s, r) => s + r.amt, 0),
+      prev: rest.reduce((s, r) => s + r.prev, 0),
+      color: "#9AA8A4",
+      icon: "package",
+      isOther: true,
+      items: rest.flatMap((r) => r.items).sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))
+    });
   }
-  // دونات با فاصله‌ی ۲px بین قطعه‌ها و سرهای گرد
-  const S = 180, C = S / 2, R = 70, SW = 20;
+
+  const S = 188, C = S / 2, R = 72, SW = 22;
   const circ = 2 * Math.PI * R;
-  const gap = rows.length > 1 ? 4 : 0;
+  const gap = rows.length > 1 ? 4.5 : 0;
   let acc = 0, arcs = "";
   rows.forEach((r, i) => {
     const len = (r.amt / total) * circ;
-    // سرِ گرد نیم‌پهنای خط را به هر طرف اضافه می‌کند؛ پس از طول کم می‌کنیم تا فاصله بماند
     const round = rows.length === 1 || len - gap - SW > 1;
     const dash = rows.length === 1 ? circ : Math.max(0.5, round ? len - gap - SW : len - gap);
     const off = rows.length === 1 ? 0 : acc + gap / 2 + (round ? SW / 2 : 0);
     arcs += `<circle class="an-donut-seg" data-i="${i}" cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${r.color}" stroke-width="${SW}"
-      stroke-linecap="${round && rows.length > 1 ? "round" : "butt"}" stroke-dasharray="0 ${circ.toFixed(1)}" data-dash="${dash.toFixed(1)} ${circ.toFixed(1)}" style="--i:${i}"
+      stroke-linecap="${round && rows.length > 1 ? "round" : "butt"}" stroke-dasharray="0 ${circ.toFixed(1)}" data-dash="${dash.toFixed(1)} ${circ.toFixed(1)}" style="--i:${i};--sc:${r.color}"
       stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 ${C} ${C})"/>`;
     acc += len;
   });
+
   const top = rows[0];
   host.innerHTML = `
     <div class="an-donut">
       <div class="an-donut-fig">
         <svg viewBox="0 0 ${S} ${S}" role="img" aria-label="سهم دسته‌ها">
-          <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#F3EFE7" stroke-width="${SW}"/>${arcs}
+          <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#EAF2EE" stroke-width="${SW}"/>${arcs}
         </svg>
-        <div class="an-donut-center"><small id="anDonutLabel">کل مخارج</small><strong id="anDonutValue" data-count="${total}" data-fmt="short">${anShort(total)}</strong></div>
+        <div class="an-donut-center">
+          <small id="anDonutLabel">کل مخارج</small>
+          <strong id="anDonutValue" data-count="${total}" data-fmt="short">${anShort(total)}</strong>
+          <em id="anDonutSub">${toPersianDigits(c.exp.length)} تراکنش</em>
+        </div>
       </div>
       <p class="an-note an-donut-note">بیشترین سهم: <b>${anEsc(top.name)}</b> با ${anPct((top.amt / total) * 100)} از خرج ${c.isCurrent ? "این ماه" : c.monthName}</p>
     </div>
@@ -2133,57 +2455,164 @@ function anRenderCategories(c) {
       let delta = "";
       if (r.prev > 0) {
         const d = Math.round(((r.amt - r.prev) / r.prev) * 100);
-        if (Math.abs(d) >= 5) delta = `<span class="an-cat-delta ${d > 0 ? "is-bad" : "is-good"}">${d > 0 ? "▲" : "▼"}${toPersianDigits(Math.abs(d))}٪</span>`;
+        if (Math.abs(d) >= 5) delta = `<span class="an-cat-delta ${d > 0 ? "is-bad" : "is-good"}">${d > 0 ? "▲" : "▼"} ${toPersianDigits(Math.abs(d))}٪</span>`;
       } else delta = `<span class="an-cat-delta">جدید</span>`;
-      return `<button type="button" class="an-cat" data-i="${i}" style="--cc:${r.color};--i:${i}">
-        <span class="an-cat-icon">${iconSpanHTML(r.icon, `color:${r.color}`)}</span>
-        <span class="an-cat-main">
-          <span class="an-cat-top"><span class="an-cat-name">${anEsc(r.name)}</span><span class="an-cat-val">${anShort(r.amt)}</span></span>
-          <span class="an-cat-track"><span class="an-cat-bar" style="width:${Math.max(2, pct).toFixed(1)}%"></span></span>
-          <span class="an-cat-sub"><em>${anPct(pct)}</em>${delta}</span>
-        </span>
-      </button>`;
+
+      const drawerItems = r.items.slice(0, 6).map((tx, di) => {
+        const j = anJ(tx.date);
+        const dateTxt = j ? `${toPersianDigits(j.jd)} ${JALALI_MONTHS[j.jm - 1]}` : "";
+        const title = tx.note ? anEsc(tx.note) : anEsc(tx.category || r.name);
+        return `<div class="an-drawer-row" style="--di:${di}">
+          <div class="an-drawer-info">
+            <span>${title}</span>
+            <small>${r.isOther ? anEsc(tx.category || "سایر") + "، " : ""}${dateTxt}</small>
+          </div>
+          <b>${fmtAmount(tx.amount)}</b>
+        </div>`;
+      }).join("");
+      const moreCount = r.items.length - 6;
+
+      return `<div class="an-cat-wrap" data-i="${i}" style="--cc:${r.color};--i:${i}">
+        <button type="button" class="an-cat" data-i="${i}" aria-expanded="false">
+          <span class="an-cat-icon">${iconSpanHTML(r.icon, `color:${r.color}`)}</span>
+          <span class="an-cat-main">
+            <span class="an-cat-top">
+              <span class="an-cat-title-wrap">
+                <span class="an-cat-name">${anEsc(r.name)}</span>
+                <span class="an-cat-cnt">${toPersianDigits(r.items.length)}</span>
+              </span>
+              <span class="an-cat-val">${anShort(r.amt)}</span>
+            </span>
+            <span class="an-cat-track"><span class="an-cat-bar" style="width:${Math.max(2, pct).toFixed(1)}%"></span></span>
+            <span class="an-cat-sub"><em>${anPct(pct)}</em>${delta}</span>
+          </span>
+          <span class="an-cat-chev" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </button>
+        <div class="an-cat-drawer" hidden>
+          <div class="an-cat-drawer-inner">
+            ${drawerItems}
+            ${moreCount > 0 ? `<p class="an-drawer-more">و ${toPersianDigits(moreCount)} تراکنش دیگر در این دسته</p>` : ""}
+            ${!r.isOther ? `<button type="button" class="an-drawer-action" data-cat="${anEsc(r.name)}">مشاهده یا ثبت جدید در «${anEsc(r.name)}» ←</button>` : ""}
+          </div>
+        </div>
+      </div>`;
     }).join("")}</div>
-    <p class="an-foot">▲▼ تغییر نسبت به ${c.cmpName}</p>`;
+    <p class="an-foot">▲▼ مقایسه با ${c.cmpName}</p>`;
 
   const segs = host.querySelectorAll(".an-donut-seg");
-  const items = host.querySelectorAll(".an-cat");
-  const lab = host.querySelector("#anDonutLabel"), val = host.querySelector("#anDonutValue");
-  const focus = (i) => {
-    segs.forEach((s) => s.classList.toggle("is-dim", i != null && +s.dataset.i !== i));
-    items.forEach((s) => s.classList.toggle("is-active", i != null && +s.dataset.i === i));
-    if (i == null) { lab.textContent = "کل مخارج"; val.textContent = anShort(total); }
-    else { lab.textContent = rows[i].name; val.textContent = anPct((rows[i].amt / total) * 100); }
-  };
+  const wraps = host.querySelectorAll(".an-cat-wrap");
+  const lab = host.querySelector("#anDonutLabel");
+  const val = host.querySelector("#anDonutValue");
+  const sub = host.querySelector("#anDonutSub");
+
   let current = null;
-  const toggle = (i) => { current = current === i ? null : i; focus(current); };
+  const focus = (i) => {
+    segs.forEach((s) => {
+      s.classList.toggle("is-dim", i != null && +s.dataset.i !== i);
+      s.classList.toggle("is-selected", i != null && +s.dataset.i === i);
+    });
+    wraps.forEach((w) => {
+      const open = i != null && +w.dataset.i === i;
+      w.classList.toggle("is-open", open);
+      const btn = w.querySelector(".an-cat");
+      const drawer = w.querySelector(".an-cat-drawer");
+      if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (drawer) drawer.hidden = !open;
+    });
+    if (i == null) {
+      lab.textContent = "کل مخارج";
+      val.textContent = anShort(total);
+      sub.textContent = `${toPersianDigits(c.exp.length)} تراکنش`;
+    } else {
+      const r = rows[i];
+      lab.textContent = r.name;
+      val.textContent = anShort(r.amt);
+      sub.textContent = `${anPct((r.amt / total) * 100)}، ${toPersianDigits(r.items.length)} مورد`;
+    }
+  };
+  const toggle = (i) => {
+    current = current === i ? null : i;
+    focus(current);
+    try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+  };
   segs.forEach((s) => s.addEventListener("click", () => toggle(+s.dataset.i)));
-  items.forEach((s) => s.addEventListener("click", () => toggle(+s.dataset.i)));
+  host.querySelectorAll(".an-cat").forEach((b) => b.addEventListener("click", () => toggle(+b.dataset.i)));
+  host.querySelectorAll(".an-drawer-action").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const catName = a.getAttribute("data-cat");
+      if (catName && typeof quickAddExpense === "function") quickAddExpense(catName);
+    });
+  });
 }
 
-// ---- ۵) ۶ ماه اخیر: ستون‌های کپسولی درآمد/مخارج
+// ---- ۴.۵) تفکیک منابع درآمد
+function anRenderIncomeSources(c) {
+  const card = document.getElementById("anIncomeSourcesCard");
+  const host = document.getElementById("anIncomeSources");
+  if (!card || !host) return;
+  const total = anSum(c.inc);
+  if (!total) {
+    card.hidden = true;
+    host.innerHTML = "";
+    return;
+  }
+  card.hidden = false;
+  const by = {}, cnt = {};
+  c.inc.forEach((x) => {
+    const k = x.source || "سایر";
+    by[k] = (by[k] || 0) + (Number(x.amount) || 0);
+    cnt[k] = (cnt[k] || 0) + 1;
+  });
+  const sorted = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  host.innerHTML = `<div class="an-inc-list">${sorted.map(([src, amt], i) => {
+    const pal = (typeof INCOME_CARD_PALETTE !== "undefined" && INCOME_CARD_PALETTE.length)
+      ? INCOME_CARD_PALETTE[i % INCOME_CARD_PALETTE.length].icon
+      : AN_INCOME;
+    const iconKey = (typeof INCOME_SOURCE_ICON !== "undefined" && INCOME_SOURCE_ICON[src]) || "wallet";
+    const pct = (amt / total) * 100;
+    return `<div class="an-inc-row" style="--ic:${pal}">
+      <span class="an-inc-ico">${iconSpanHTML(iconKey, `color:${pal}`)}</span>
+      <div class="an-inc-main">
+        <div class="an-inc-top">
+          <span><b>${anEsc(src)}</b> <small>${toPersianDigits(cnt[src])} مورد</small></span>
+          <strong>${fmtAmount(amt)}</strong>
+        </div>
+        <div class="an-inc-track"><span style="width:0%" data-w="${Math.max(4, pct).toFixed(1)}%"></span></div>
+      </div>
+      <span class="an-inc-pct">${anPct(pct)}</span>
+    </div>`;
+  }).join("")}</div>`;
+}
+
+// ---- ۵) ۶ ماه اخیر: ستون‌های کپسولی + کارت جزئیات لمسی و پرش سریع به ماه
 function anRenderTrend(c) {
   const host = document.getElementById("anTrendChart");
   if (!host) return;
   const months = c.months;
   if (months.every((m) => !m.inc && !m.exp)) { host.innerHTML = anEmpty("در ۶ ماه اخیر تراکنشی ثبت نشده"); return; }
-  const W = host.clientWidth || 320, H = 210;
-  const pad = { l: 4, r: 54, t: 12, b: 28 };
+
+  const W = host.clientWidth || 320, H = 205;
+  const pad = { l: 6, r: 54, t: 14, b: 28 };
   const maxV = anNiceMax(Math.max(...months.map((m) => Math.max(m.inc, m.exp)), 1));
   const plotW = W - pad.l - pad.r;
   const gw = plotW / months.length;
-  const bw = Math.max(6, Math.min(14, (gw - 12) / 2));
+  const bw = Math.max(7, Math.min(14, (gw - 12) / 2));
   const y = (v) => pad.t + (1 - v / maxV) * (H - pad.t - pad.b);
   const base = y(0);
   let _anBarN = 0;
+
   const cap = (bx, v, grad) => {
-    if (v <= 0) return `<rect x="${bx}" y="${base - 3}" width="${bw}" height="3" rx="1.5" fill="#E7E2D8"/>`;
+    if (v <= 0) return `<rect x="${bx}" y="${base - 3}" width="${bw}" height="3" rx="1.5" fill="#E3ECE8"/>`;
     const h = Math.max(bw, base - y(v));
-    return `<rect class="an-bar-grow" style="animation-delay:${(0.05 * _anBarN++).toFixed(2)}s" x="${bx}" y="${(base - h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="${bw / 2}" fill="url(#${grad})"/>`;
+    return `<rect class="an-bar-grow" style="animation-delay:${(0.04 * _anBarN++).toFixed(2)}s" x="${bx}" y="${(base - h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="${bw / 2}" fill="url(#${grad})"/>`;
   };
+
   let svg = `<defs>
-    <linearGradient id="anGInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#19B39A"/><stop offset="1" stop-color="${AN_INCOME}"/></linearGradient>
-    <linearGradient id="anGExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4684B"/><stop offset="1" stop-color="${AN_EXPENSE}"/></linearGradient>
+    <linearGradient id="anGInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1AA39A"/><stop offset="1" stop-color="${AN_INCOME}"/></linearGradient>
+    <linearGradient id="anGExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E67355"/><stop offset="1" stop-color="${AN_EXPENSE}"/></linearGradient>
   </defs>`;
   [0, 0.5, 1].forEach((f) => {
     const gy = y(maxV * f).toFixed(1);
@@ -2193,46 +2622,72 @@ function anRenderTrend(c) {
   months.forEach((m, i) => {
     const cx = pad.l + gw * i + gw / 2;
     const isCur = i === months.length - 1;
-    svg += `<g class="an-trend-g ${isCur ? "is-cur" : ""}">`;
+    svg += `<g class="an-trend-g ${isCur ? "is-cur" : ""}" data-i="${i}">`;
+    svg += `<rect class="an-trend-hl" x="${(pad.l + gw * i + 2).toFixed(1)}" y="${pad.t - 4}" width="${Math.max(4, gw - 4).toFixed(1)}" height="${H - pad.t - pad.b + 8}" rx="12" fill="rgba(14,122,118,.07)" opacity="${isCur ? 1 : 0}"/>`;
     svg += cap(cx - bw - 2, m.inc, "anGInc");
     svg += cap(cx + 2, m.exp, "anGExp");
     svg += `<text x="${cx}" y="${H - 8}" class="an-axis ${isCur ? "an-axis-strong" : ""}" text-anchor="middle">${JALALI_MONTHS[m.jm - 1]}</text>`;
-    svg += `<rect class="an-hit" data-i="${i}" x="${pad.l + gw * i}" y="0" width="${gw}" height="${H}" fill="transparent"/></g>`;
+    svg += `<rect class="an-hit" data-i="${i}" x="${pad.l + gw * i}" y="0" width="${gw}" height="${H}" fill="transparent" style="cursor:pointer"/></g>`;
   });
+
   const avgSave = months.filter((m) => m.inc > 0);
   const saveTxt = avgSave.length
     ? `میانگین پس‌انداز ماهانه: <b>${anShort(avgSave.reduce((s, m) => s + (m.inc - m.exp), 0) / avgSave.length)} تومان</b>`
     : "";
+
   host.innerHTML = `
     <div class="an-legend">
       <span><i style="background:${AN_INCOME}"></i>درآمد</span>
       <span><i style="background:${AN_EXPENSE}"></i>مخارج</span>
     </div>
     <div class="an-plot"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="درآمد و مخارج ۶ ماه اخیر">${svg}</svg></div>
+    <div class="an-trend-detail" id="anTrendDetail"></div>
     ${saveTxt ? `<p class="an-foot">${saveTxt}</p>` : ""}`;
-  const plot = host.querySelector(".an-plot");
-  const svgEl = plot.querySelector("svg");
-  const show = (e) => {
+
+  const svgEl = host.querySelector("svg");
+  const detailEl = host.querySelector("#anTrendDetail");
+  const groups = svgEl.querySelectorAll(".an-trend-g");
+
+  const selectMonthIdx = (i) => {
+    const m = months[i];
+    if (!m || !detailEl) return;
+    groups.forEach((g, j) => {
+      g.classList.toggle("is-dim", j !== i);
+      const hl = g.querySelector(".an-trend-hl");
+      if (hl) hl.setAttribute("opacity", j === i ? "1" : "0");
+    });
+    const bal = m.inc - m.exp;
+    const isViewed = m.jy === c.vm.jy && m.jm === c.vm.jm;
+    detailEl.innerHTML = `
+      <div class="an-td-head">
+        <strong>${JALALI_MONTHS[m.jm - 1]} ${toPersianDigits(m.jy)}</strong>
+        ${!isViewed ? `<button type="button" class="an-td-jump" data-jy="${m.jy}" data-jm="${m.jm}">مشاهده گزارش ←</button>` : `<span class="an-td-cur">ماه انتخاب‌شده</span>`}
+      </div>
+      <div class="an-td-stats">
+        <div><small>درآمد</small><b class="is-inc">${anShort(m.inc)}</b></div>
+        <div><small>مخارج</small><b class="is-exp">${anShort(m.exp)}</b></div>
+        <div><small>مانده</small><b class="${bal < 0 ? "is-exp" : ""}">${anShort(bal)}</b></div>
+      </div>`;
+    const jumpBtn = detailEl.querySelector(".an-td-jump");
+    if (jumpBtn) {
+      jumpBtn.addEventListener("click", () => {
+        try { dashboardMode = "month"; } catch (_) {}
+        viewedMonth = { jy: +jumpBtn.dataset.jy, jm: +jumpBtn.dataset.jm };
+        applyViewedMonthState();
+      });
+    }
+  };
+
+  selectMonthIdx(months.length - 1);
+  svgEl.addEventListener("pointerdown", (e) => {
     const hit = e.target.closest(".an-hit");
     if (!hit) return;
-    const i = +hit.getAttribute("data-i");
-    const m = months[i];
-    svgEl.querySelectorAll(".an-trend-g").forEach((g, j) => g.classList.toggle("is-dim", j !== i));
-    const r = svgEl.getBoundingClientRect();
-    anTip(plot, `<b>${JALALI_MONTHS[m.jm - 1]} ${toPersianDigits(m.jy)}</b>
-      <span><i style="background:${AN_INCOME}"></i>درآمد: ${fmtAmount(m.inc)}</span>
-      <span><i style="background:${AN_EXPENSE}"></i>مخارج: ${fmtAmount(m.exp)}</span>
-      <span>مانده: ${fmtAmount(m.inc - m.exp)}</span>`, (pad.l + gw * i + gw / 2) * (r.width / W));
-  };
-  svgEl.addEventListener("pointerover", show);
-  svgEl.addEventListener("pointerdown", show);
-  svgEl.addEventListener("pointerleave", () => {
-    svgEl.querySelectorAll(".an-trend-g").forEach((g) => g.classList.remove("is-dim"));
-    anTip(plot, null);
+    selectMonthIdx(+hit.getAttribute("data-i"));
+    try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
   });
 }
 
-// ---- ۶) خرج در روزهای هفته (میانگین ۹۰ روز منتهی به ماه دیده‌شده)
+// ---- ۶) خرج در روزهای هفته (تعاملی روی موبایل)
 function anRenderWeekdays(c) {
   const host = document.getElementById("anWeekChart");
   if (!host) return;
@@ -2242,33 +2697,60 @@ function anRenderWeekdays(c) {
   const end = new Date(g.gy, g.gm - 1, g.gd);
   const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 89);
   const sums = new Array(7).fill(0);
+  const txCounts = new Array(7).fill(0);
   let n = 0;
   (state.expenses || []).forEach((x) => {
     const [gy, gm, gd] = String(x.date || "").split("-").map(Number);
     if (!gy) return;
     const d = new Date(gy, gm - 1, gd);
     if (d < start || d > end) return;
-    sums[(d.getDay() + 1) % 7] += Number(x.amount) || 0; // 0 = شنبه
+    const wd = (d.getDay() + 1) % 7; // 0 = شنبه
+    sums[wd] += Number(x.amount) || 0;
+    txCounts[wd] += 1;
     n++;
   });
   if (!n) { host.innerHTML = anEmpty("در ۹۰ روز اخیر خرجی ثبت نشده"); return; }
-  const counts = new Array(7).fill(0);
-  for (let i = 0; i < 90; i++) counts[(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i).getDay() + 1) % 7]++;
-  const avg = sums.map((s, i) => (counts[i] ? s / counts[i] : 0));
+
+  const dayOcc = new Array(7).fill(0);
+  for (let i = 0; i < 90; i++) dayOcc[(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i).getDay() + 1) % 7]++;
+  const avg = sums.map((s, i) => (dayOcc[i] ? s / dayOcc[i] : 0));
   const maxI = avg.indexOf(Math.max(...avg));
   const max = avg[maxI] || 1;
   const mean = avg.reduce((s, v) => s + v, 0) / 7;
+
   host.innerHTML = `
-    <p class="an-note">بیشترین خرج معمولاً <b>${AN_WEEKDAYS[maxI]}</b>‌ها: میانگین <b>${anShort(avg[maxI])} تومان</b></p>
+    <div class="an-week-readout" id="anWeekReadout"></div>
     <div class="an-week" style="--mean:${((mean / max) * 100).toFixed(1)}">
       <span class="an-week-mean"><em>میانگین</em></span>
       ${avg.map((v, i) => `
-      <div class="an-week-col" style="--i:${i}" title="${AN_WEEKDAYS[i]}: میانگین ${fmtAmount(v)} تومان">
-        <div class="an-week-track"><div class="an-week-bar ${i === maxI ? "is-max" : ""}" style="height:${Math.max(4, (v / max) * 100).toFixed(1)}%"></div></div>
-        <span>${AN_WEEKDAYS_SHORT[i]}</span>
-      </div>`).join("")}
-    </div>
-    <p class="an-foot">میانگین خرج هر روز هفته در ۹۰ روز اخیر</p>`;
+      <button type="button" class="an-week-col ${i === maxI ? "is-selected" : ""}" data-wd="${i}" style="--i:${i}">
+        <span class="an-week-track"><span class="an-week-bar ${i === maxI ? "is-max" : ""}" style="height:${Math.max(6, (v / max) * 100).toFixed(1)}%"></span></span>
+        <span class="an-week-day">${AN_WEEKDAYS_SHORT[i]}</span>
+      </button>`).join("")}
+    </div>`;
+
+  const readout = host.querySelector("#anWeekReadout");
+  const cols = host.querySelectorAll(".an-week-col");
+  const selectDay = (idx) => {
+    cols.forEach((col, j) => col.classList.toggle("is-selected", j === idx));
+    const isPeak = idx === maxI;
+    readout.innerHTML = `
+      <div class="an-wr-main">
+        <b>${AN_WEEKDAYS[idx]}‌ها</b>
+        ${isPeak ? `<span class="an-wr-badge">پرخرج‌ترین روز</span>` : ""}
+      </div>
+      <div class="an-wr-val">
+        <strong>${anShort(avg[idx])}</strong>
+        <small>میانگین (${toPersianDigits(txCounts[idx])} تراکنش)</small>
+      </div>`;
+  };
+  selectDay(maxI);
+  cols.forEach((col) => {
+    col.addEventListener("click", () => {
+      selectDay(+col.dataset.wd);
+      try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+    });
+  });
 }
 
 // ---- ۷) بزرگ‌ترین خرج‌های ماه
@@ -2278,18 +2760,27 @@ function anRenderTop(c) {
   const top = c.exp.slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0)).slice(0, 5);
   if (!top.length) { host.innerHTML = anEmpty("در این ماه خرجی ثبت نشده"); return; }
   const total = anSum(c.exp);
+  const topMax = Number(top[0].amount) || 1;
+
   host.innerHTML = top.map((x, i) => {
     const j = anJ(x.date);
     const cat = x.category || "سایر";
     const color = catColor(cat);
-    return `<div class="an-top-row" style="--i:${i}">
-      <span class="an-top-rank">${toPersianDigits(i + 1)}</span>
-      <span class="an-top-icon" style="background:${color}22">${iconSpanHTML(catIcon(cat), `color:${color}`)}</span>
-      <span class="an-top-body">
-        <b>${anEsc(x.note || cat)}</b>
-        <small>${x.note ? anEsc(cat) + "، " : ""}${j ? toPersianDigits(j.jd) + " " + JALALI_MONTHS[j.jm - 1] : ""}</small>
-      </span>
-      <span class="an-top-amt">${fmtAmount(x.amount)}<small>${anPct((x.amount / total) * 100)} از کل</small></span>
+    const relW = Math.max(8, ((Number(x.amount) || 0) / topMax) * 100);
+    return `<div class="an-top-row" style="--i:${i};--tc:${color}">
+      <span class="an-top-rank ${i === 0 ? "is-first" : ""}">${toPersianDigits(i + 1)}</span>
+      <span class="an-top-icon" style="background:${color}1f">${iconSpanHTML(catIcon(cat), `color:${color}`)}</span>
+      <div class="an-top-body">
+        <div class="an-top-line">
+          <b>${anEsc(x.note || cat)}</b>
+          <span class="an-top-amt">${fmtAmount(x.amount)}</span>
+        </div>
+        <div class="an-top-meta">
+          <small>${x.note ? anEsc(cat) + "، " : ""}${j ? toPersianDigits(j.jd) + " " + JALALI_MONTHS[j.jm - 1] : ""}</small>
+          <small>${anPct((x.amount / total) * 100)} از کل</small>
+        </div>
+        <div class="an-top-bar"><span style="width:0%" data-w="${relW.toFixed(1)}%"></span></div>
+      </div>
     </div>`;
   }).join("");
 }
@@ -2297,31 +2788,55 @@ function anRenderTop(c) {
 (function setupAnalysisNav() {
   const prev = document.getElementById("anPrevMonth");
   const next = document.getElementById("anNextMonth");
+  const todayBtn = document.getElementById("anTodayBtn");
+  const subNav = document.getElementById("anSubNav");
   let swapping = false;
-  const swapMonth = (delta) => {
+
+  const swapMonth = (delta, jumpToday = false) => {
     if (swapping) return;
-    if (delta > 0 && isViewingCurrentMonth()) return;
+    if (!jumpToday && delta > 0 && isViewingCurrentMonth()) return;
     const tab = document.getElementById("tab-analysis");
     const go = () => {
       try { dashboardMode = "month"; } catch (_) {}
-      viewedMonth = addMonthsJalali(viewedMonth.jy, viewedMonth.jm, delta);
+      if (jumpToday) {
+        const t = todayJalali();
+        viewedMonth = { jy: t.jy, jm: t.jm };
+      } else {
+        viewedMonth = addMonthsJalali(viewedMonth.jy, viewedMonth.jm, delta);
+      }
       applyViewedMonthState();
       if (tab) tab.classList.remove("an-out", "an-out-next", "an-out-prev");
       swapping = false;
     };
     if (!tab || anReduceMotion()) { go(); return; }
     swapping = true;
-    tab.classList.add("an-out", delta > 0 ? "an-out-next" : "an-out-prev");
-    setTimeout(go, 200);
+    tab.classList.add("an-out", (jumpToday || delta > 0) ? "an-out-next" : "an-out-prev");
+    setTimeout(go, 170);
   };
+
   if (prev) prev.addEventListener("click", () => swapMonth(-1));
   if (next) next.addEventListener("click", () => swapMonth(1));
+  if (todayBtn) todayBtn.addEventListener("click", () => swapMonth(0, true));
+
+  if (subNav) {
+    subNav.querySelectorAll(".an-seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.sub === _anActiveSub) return;
+        setAnalysisSubTab(btn.dataset.sub);
+        try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+      });
+    });
+  }
+
   let rt = null;
   window.addEventListener("resize", () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
       const t = document.getElementById("tab-analysis");
-      if (t && t.classList.contains("active")) renderAnalysis();
+      if (t && t.classList.contains("active")) {
+        positionAnalysisSegThumb();
+        renderAnalysis();
+      }
     }, 150);
   });
 })();
@@ -2615,11 +3130,6 @@ function setupAiAnalyzeButton(btnId, resultId) {
         resultBox.innerHTML = `<div class="ai-result-text">${out.summary.replace(/\n/g, "<br>")}</div>`;
       }
 
-      // insights زیر نتیجه
-      try {
-        if (typeof renderAnalysis === "function") renderAnalysis();
-      } catch (_) {}
-
       cooldownUntil = Date.now() + 4000;
     } catch (e) {
       resultBox.innerHTML = `<div class="ai-result-error">تحلیل انجام نشد. دوباره امتحان کن.</div>`;
@@ -2866,6 +3376,7 @@ function renderProfileCard() {
     img.style.display = "none";
     defaultAvatar.style.display = "";
   }
+  if (typeof updateHeaderMeta === "function") updateHeaderMeta();
 }
 
 (function setupProfileCard() {
@@ -3419,6 +3930,7 @@ function renderTodo(opts = {}) {
   setTxt("tkStatDone", done.length);
   const heroEl = document.querySelector(".tk-hero");
   if (heroEl) heroEl.classList.toggle("has-late", late > 0);
+  if (typeof updateTodoNavBadge === "function") updateTodoNavBadge();
   const sumEl = document.getElementById("tkSummary");
   if (sumEl) {
     const parts = [];
@@ -4047,20 +4559,12 @@ document.getElementById("budgetCategoryList")?.addEventListener("blur", (e) => {
 
 (function initMeniscusNav() {
   let tries = 0;
-  function placeDashboardBead() {
+  function placeActiveBead() {
     try {
-      const dash = document.querySelector('.nav-btn[data-tab="dashboard"]');
-      if (dash) {
-        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-        dash.classList.add("active");
-      }
-      const ok = moveNavBead("dashboard");
-      const bead = document.getElementById("navBead");
-      if (bead) {
-        bead.classList.add("is-ready");
-        bead.style.opacity = "1";
-        bead.style.visibility = "visible";
-      }
+      const activeTab = document.querySelector(".tab.active");
+      const tabId = activeTab ? activeTab.id.replace("tab-", "") : "dashboard";
+      const ok = moveNavBead(tabId);
+      if (typeof updateTodoNavBadge === "function") updateTodoNavBadge();
       return ok;
     } catch (e) {
       console.warn("meniscus", e);
@@ -4071,27 +4575,26 @@ document.getElementById("budgetCategoryList")?.addEventListener("blur", (e) => {
     try { setupMeniscusNavDrag(); } catch (e) {}
     function attempt() {
       tries += 1;
-      const ok = placeDashboardBead();
-      // تا وقتی layout آماده نشده، چند بار تکرار کن
+      const ok = placeActiveBead();
       if (!ok && tries < 20) {
         setTimeout(attempt, 50);
       }
     }
     attempt();
     requestAnimationFrame(attempt);
-    window.addEventListener("load", attempt, { once: true });
-    // بعد از اولین تعامل کاربر هم یک‌بار مطمئن شو
+    window.addEventListener("load", () => {
+      placeActiveBead();
+      if (typeof positionAnalysisSegThumb === "function") positionAnalysisSegThumb();
+    }, { once: true });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
-        const active = document.querySelector(".nav-btn.active");
-        moveNavBead((active && active.dataset.tab) || "dashboard");
+        placeActiveBead();
       }
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
   window.addEventListener("resize", () => {
-    const active = document.querySelector(".nav-btn.active");
-    moveNavBead((active && active.dataset.tab) || "dashboard");
+    placeActiveBead();
   });
 })();

@@ -14,8 +14,8 @@
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/kamran@v1.0.0/dist/font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/font-face.css" rel="stylesheet" type="text/css">
-<link rel="stylesheet" href="style.css?v=147">
-<link rel="stylesheet" href="vital.css?v=147">
+<link rel="stylesheet" href="style.css?v=149">
+<link rel="stylesheet" href="vital.css?v=149">
 </head>
 <body>
 
@@ -61,19 +61,35 @@
 </div>
 
 <div id="appScroll" class="app-scroll">
-<header class="app-header">
+<header class="app-header" id="appHeader">
   <div class="header-inner">
-    <span class="brand" id="headerBrand">
+    <div class="brand" id="headerBrand" role="button" tabindex="0" aria-label="بازگشت به داشبورد">
       <span class="brand-badge" id="headerBrandBadge">
         <img src="icons/icon-192.png" alt="" class="brand-badge-img" />
       </span>
-      <span class="brand-text">دخل و خرج</span>
-    </span>
+      <span class="brand-stack">
+        <span class="brand-title-row">
+          <span class="brand-text">دخل و خرج</span>
+          <span class="brand-live-dot" id="headerLiveDot" aria-hidden="true"></span>
+        </span>
+        <span class="header-sub" id="headerSub">مدیریت هوشمند مالی</span>
+      </span>
+    </div>
     <div class="header-side">
-      <img id="headerWatermark" class="watermark" src="icons/watermark-nelin.png" alt="Nelin" />
-      <button id="dashSettingsBtn" class="header-settings-btn" aria-label="تنظیمات">
-        <span class="icon-mask" data-icon="settings" style="width:16px;height:16px;color:var(--cream)"></span>
+      <button type="button" id="dashSettingsBtn" class="header-settings-btn" aria-label="تنظیمات" title="تنظیمات">
+        <img id="headerAvatarImg" class="header-avatar-img" alt="" hidden />
+        <svg class="hdr-ico-gear" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="ico-fill" cx="12" cy="12" r="3.4"/>
+          <path class="ico-stroke" d="M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4z"/>
+          <path class="ico-stroke" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1.08-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1.08 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h.08a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.08a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+        </svg>
+        <svg class="hdr-ico-close" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
       </button>
+      <span class="header-wm-wrap" aria-hidden="true">
+        <img id="headerWatermark" class="watermark" src="icons/watermark-nelin.png" alt="Nelin" />
+      </span>
     </div>
   </div>
 </header>
@@ -232,79 +248,118 @@
       <button type="button" class="an-month-btn" id="anPrevMonth" aria-label="ماه قبل">
         <span class="icon-mask" data-icon="chevron-right" style="width:18px;height:18px;color:var(--green-deep)"></span>
       </button>
-      <div class="an-month-text">
-        <small>گزارش ماه</small>
-        <h2 id="anMonthLabel">—</h2>
+      <div class="an-month-center">
+        <div class="an-month-text">
+          <small>گزارش مالی</small>
+          <h2 id="anMonthLabel">—</h2>
+        </div>
+        <button type="button" class="an-today-pill" id="anTodayBtn" hidden>ماه جاری</button>
       </div>
       <button type="button" class="an-month-btn" id="anNextMonth" aria-label="ماه بعد">
         <span class="icon-mask" data-icon="chevron-left" style="width:18px;height:18px;color:var(--green-deep)"></span>
       </button>
     </div>
 
-    <div class="an-hero">
-      <div class="an-hero-head">
-        <h2>خلاصه‌ی ماه</h2>
-        <span>در مقایسه با ماه قبل</span>
+    <div class="an-seg" id="anSubNav" role="tablist" aria-label="بخش‌های آنالیز">
+      <div class="an-seg-thumb" id="anSegThumb" aria-hidden="true"></div>
+      <button type="button" class="an-seg-btn active" role="tab" aria-selected="true" data-sub="overview">نمای کلی</button>
+      <button type="button" class="an-seg-btn" role="tab" aria-selected="false" data-sub="categories">دسته‌ها</button>
+      <button type="button" class="an-seg-btn" role="tab" aria-selected="false" data-sub="trends">روندها</button>
+    </div>
+
+    <!-- نمای کلی -->
+    <div class="an-panel active" data-an-panel="overview">
+      <div class="an-hero-v2" id="anHeroV2"></div>
+
+      <div class="an-metrics-grid" id="anKpis"></div>
+
+      <div class="ai-card ai-card-v2" id="aiAnalysisCard">
+        <button type="button" id="btnAiAnalyze" class="ai-card-button">
+          <span class="ai-card-icon">
+            <span class="icon-mask" data-icon="sparkles" style="width:20px;height:20px;color:#fff"></span>
+          </span>
+          <div class="ai-card-head">
+            <h2>تحلیل هوشمند این ماه</h2>
+            <p class="ai-card-sub">بررسی الگوهای خرج و پیشنهاد صرفه‌جویی</p>
+          </div>
+          <span class="ai-card-cta">تحلیل</span>
+        </button>
+        <div id="aiAnalysisResult" class="ai-result" style="display:none;"></div>
       </div>
-      <div class="an-rings" id="anRings"></div>
-    </div>
 
-    <div class="an-kpis" id="anKpis"></div>
-
-    <div class="ai-card" id="aiAnalysisCard">
-      <button type="button" id="btnAiAnalyze" class="ai-card-button">
-        <svg class="ai-card-watermark" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <circle cx="42" cy="42" r="30" fill="none" stroke="#ffffff" stroke-width="7"/>
-          <rect x="30" y="46" width="8" height="16" rx="3" fill="#ffffff"/>
-          <rect x="40" y="36" width="8" height="26" rx="3" fill="#ffffff"/>
-          <rect x="50" y="26" width="8" height="36" rx="3" fill="#ffffff"/>
-          <line x1="64" y1="64" x2="86" y2="86" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
-        </svg>
-        <span class="ai-card-icon">
-          <span class="icon-mask" data-icon="sparkles" style="width:26px;height:26px;color:#fff"></span>
-        </span>
-        <div style="text-align:right;" class="ai-card-head">
-          <h2 style="margin:0">تحلیل هوشمند این ماه</h2>
-          <p class="ai-card-sub">دستیار دخل و خرجت. برای تحلیل لمس کن</p>
+      <div class="settings-card an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>سرعت خرج در طول ماه</h2>
+            <p class="an-card-sub">روند تجمعی مخارج در برابر ماه قبل</p>
+          </div>
+          <span class="an-pace-pill" id="anPacePill" hidden></span>
         </div>
-      </button>
-      <div id="aiAnalysisResult" class="ai-result" style="display:none;"></div>
+        <p class="an-note" id="anCumNote"></p>
+        <div id="anCumChart"></div>
+      </div>
     </div>
 
-    <div class="settings-card an-card">
-      <div class="an-card-head"><h2>روند خرج در طول ماه</h2></div>
-      <p class="an-note" id="anCumNote"></p>
-      <div id="anCumChart"></div>
+    <!-- دسته‌ها -->
+    <div class="an-panel" data-an-panel="categories" hidden>
+      <div class="settings-card an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>خرج‌ها کجا رفت؟</h2>
+            <p class="an-card-sub">روی هر دسته بزن تا ریز خرج‌هایش باز بشه</p>
+          </div>
+        </div>
+        <div id="anCatChart"></div>
+      </div>
+
+      <div class="settings-card an-card" id="anIncomeSourcesCard" hidden>
+        <div class="an-card-head">
+          <div>
+            <h2>درآمدها از کجا آمد؟</h2>
+            <p class="an-card-sub">تفکیک منابع درآمد در این ماه</p>
+          </div>
+        </div>
+        <div id="anIncomeSources"></div>
+      </div>
     </div>
 
-    <div class="settings-card an-card">
-      <div class="an-card-head"><h2>خرج‌ها کجا رفت؟</h2></div>
-      <div id="anCatChart"></div>
-    </div>
+    <!-- روندها -->
+    <div class="an-panel" data-an-panel="trends" hidden>
+      <div class="settings-card an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>مقایسه ۶ ماه اخیر</h2>
+            <p class="an-card-sub">روی هر ماه بزن تا جزئیاتش رو ببینی</p>
+          </div>
+        </div>
+        <div id="anTrendChart"></div>
+      </div>
 
-    <div class="settings-card an-card">
-      <div class="an-card-head"><h2>۶ ماه اخیر</h2></div>
-      <div id="anTrendChart"></div>
-    </div>
+      <div class="settings-card an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>الگوی روزهای هفته</h2>
+            <p class="an-card-sub">میانگین خرج هر روز در ۹۰ روز اخیر</p>
+          </div>
+        </div>
+        <div id="anWeekChart"></div>
+      </div>
 
-    <div class="settings-card an-card">
-      <div class="an-card-head"><h2>خرج در روزهای هفته</h2></div>
-      <div id="anWeekChart"></div>
-    </div>
-
-    <div class="settings-card an-card">
-      <div class="an-card-head"><h2>بزرگ‌ترین خرج‌های ماه</h2></div>
-      <div id="anTopList"></div>
+      <div class="settings-card an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>بزرگ‌ترین خرج‌های ماه</h2>
+            <p class="an-card-sub">۵ تراکنش با بیشترین سهم از مخارج</p>
+          </div>
+        </div>
+        <div id="anTopList"></div>
+      </div>
     </div>
   </section>
 
   <!-- INSTALLMENTS (پورت‌شده از یادآور اقساط) -->
   <section id="tab-installments" class="tab">
     <div class="inst-app">
-      <div class="inst-tab-head">
-        <h2>اقساط</h2>
-      </div>
-
       <section class="summary-card" id="summaryCard">
         <div class="summary-label">مجموع این ماه — <span id="summaryMonth">—</span></div>
         <div class="summary-amount"><span id="summaryTotal">۰</span> <span class="unit">تومان</span></div>
@@ -705,39 +760,63 @@
 <button type="button" id="fab" class="fab fab-installments" aria-label="افزودن قسط" hidden>+</button>
 <button type="button" id="piFab" class="fab fab-todo" aria-label="افزودن کار" hidden>+</button>
 
-<nav class="bottom-nav meniscus-nav" id="bottomNav" aria-label="منوی اصلی">
-  <div class="meniscus-bead" id="navBead" aria-hidden="true"></div>
-  <button type="button" class="nav-btn" data-tab="todo" data-color="#3B82F6" data-label="کارها">
-    <span class="nav-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+<div class="dock-scrim" aria-hidden="true"></div>
+<div class="dock-wrap" id="dockWrap">
+  <nav class="bottom-nav meniscus-nav" id="bottomNav" aria-label="منوی اصلی">
+    <div class="meniscus-bead" id="navBead" aria-hidden="true"></div>
+    <button type="button" class="nav-btn active" data-tab="dashboard" data-label="داشبورد">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path class="ico-fill" d="M4.8 10.6L12 4.6l7.2 6V19a1.8 1.8 0 01-1.8 1.8h-3.6v-5a1.8 1.8 0 00-3.6 0v5H6.6A1.8 1.8 0 014.8 19v-8.4z"/>
+          <path class="ico-stroke" d="M3 10.5L12 3.4l9 7.1"/>
+          <path class="ico-stroke" d="M5 9.8V19a1.8 1.8 0 001.8 1.8h3.4v-5a1.8 1.8 0 013.6 0v5h3.4A1.8 1.8 0 0019 19V9.8"/>
+        </svg>
+      </span>
+      <span class="nav-label">داشبورد</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="analysis" data-label="آنالیز">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect class="ico-fill" x="3.5" y="12.5" width="4.2" height="7.5" rx="1.6"/>
+          <rect class="ico-fill" x="9.9" y="5" width="4.2" height="15" rx="1.6"/>
+          <rect class="ico-fill" x="16.3" y="9" width="4.2" height="11" rx="1.6"/>
+          <rect class="ico-stroke" x="3.5" y="12.5" width="4.2" height="7.5" rx="1.6"/>
+          <rect class="ico-stroke" x="9.9" y="5" width="4.2" height="15" rx="1.6"/>
+          <rect class="ico-stroke" x="16.3" y="9" width="4.2" height="11" rx="1.6"/>
+        </svg>
+      </span>
+      <span class="nav-label">آنالیز</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="installments" data-label="اقساط">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect class="ico-fill" x="3.5" y="5" width="17" height="15.5" rx="3"/>
+          <rect class="ico-stroke" x="3.5" y="5" width="17" height="15.5" rx="3"/>
+          <path class="ico-stroke" d="M3.5 10h17M8 3v3.5M16 3v3.5"/>
+          <path class="ico-stroke" d="M9.2 15l2 2 3.8-4"/>
+        </svg>
+        <span class="nav-badge" id="navBadgeInst" hidden></span>
+      </span>
+      <span class="nav-label">اقساط</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="todo" data-label="کارها">
+      <span class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect class="ico-fill" x="4" y="4" width="16" height="16" rx="4.2"/>
+          <rect class="ico-stroke" x="4" y="4" width="16" height="16" rx="4.2"/>
+          <path class="ico-stroke" d="M8.6 12.2l2.3 2.3 4.6-5"/>
+        </svg>
+        <span class="nav-badge" id="navBadgeTodo" hidden></span>
+      </span>
+      <span class="nav-label">کارها</span>
+    </button>
+  </nav>
+  <button type="button" class="nav-btn dock-add-btn" id="dockAddBtn" data-tab="entry" data-context="entry" aria-label="ثبت تراکنش جدید" title="ثبت تراکنش جدید">
+    <span class="dock-add-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
     </span>
-    <span class="nav-label">کارها</span>
   </button>
-  <button type="button" class="nav-btn" data-tab="entry" data-color="#14B8A6" data-label="ثبت">
-    <span class="nav-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-    </span>
-    <span class="nav-label">ثبت</span>
-  </button>
-  <button type="button" class="nav-btn active" data-tab="dashboard" data-color="#22C55E" data-label="داشبورد">
-    <span class="nav-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>
-    </span>
-    <span class="nav-label">داشبورد</span>
-  </button>
-  <button type="button" class="nav-btn" data-tab="installments" data-color="#F59E0B" data-label="اقساط">
-    <span class="nav-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M9 14l2 2 4-4"/></svg>
-    </span>
-    <span class="nav-label">اقساط</span>
-  </button>
-  <button type="button" class="nav-btn" data-tab="analysis" data-color="#8B5CF6" data-label="آنالیز">
-    <span class="nav-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7"/><path d="M2 20h20"/></svg>
-    </span>
-    <span class="nav-label">آنالیز</span>
-  </button>
-</nav>
+</div>
 
 <div id="toast" class="toast" hidden></div>
 
@@ -889,7 +968,7 @@
 
   </div>
 
-n  <!-- Progress -->
+  <!-- Progress -->
   <div class="ob-progress" id="obProgress"><div class="ob-progress-fill" id="obProgressFill"></div></div>
 
   <!-- Skip -->
@@ -897,9 +976,9 @@ n  <!-- Progress -->
 </div>
 <!-- ═══════════════ END ONBOARDING ═══════════════ -->
 
-<script src="script.js?v=147"></script>
-<script src="vital.js?v=147"></script>
-<script src="installments.js?v=147"></script>
-<script src="three-scene.js?v=147"></script>
+<script src="script.js?v=149"></script>
+<script src="vital.js?v=149"></script>
+<script src="installments.js?v=149"></script>
+<script src="three-scene.js?v=149"></script>
 </body>
 </html>

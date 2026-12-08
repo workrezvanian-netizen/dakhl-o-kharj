@@ -523,6 +523,12 @@ function toPersianOrdinal(n) {
 function renderInstallments(items) {
   currentItems = items;
 
+  const badge = document.getElementById("navBadgeInst");
+  if (badge) {
+    const dueSoon = (items || []).some((it) => !it.is_paid && it.days_left <= 3);
+    badge.hidden = !dueSoon;
+  }
+
   const ledger = document.getElementById("ledger");
   const empty = document.getElementById("emptyState");
   ledger.innerHTML = "";
@@ -870,6 +876,7 @@ function closeSheet() {
 }
 
 document.getElementById("fab").addEventListener("click", openAddSheet);
+window.openInstallmentAddSheet = openAddSheet;
 document.getElementById("cancelBtn").addEventListener("click", closeSheet);
 
 sheetOverlay.addEventListener("click", (e) => {
