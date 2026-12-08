@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دخل و خرج</title>
-<meta name="theme-color" content="#E6F3EF">
+<meta name="theme-color" content="#0D3D3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,8 +14,8 @@
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/kamran@v1.0.0/dist/font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/font-face.css" rel="stylesheet" type="text/css">
-<link rel="stylesheet" href="style.css?v=149">
-<link rel="stylesheet" href="vital.css?v=149">
+<link rel="stylesheet" href="style.css?v=151">
+<link rel="stylesheet" href="vital.css?v=151">
 </head>
 <body>
 
@@ -117,14 +117,22 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2v-5z"/><path d="M16 12a1 1 0 102 0 1 1 0 00-2 0"/><path d="M3 7h18"/></svg>
       </div>
       <div class="balance-hero-center">
-        <span class="balance-hero-label">موجودی</span>
+        <div class="balance-label-row">
+          <span class="balance-hero-label">موجودی</span>
+          <span class="dash-save-badge" id="dashSaveBadge" hidden></span>
+        </div>
         <div class="balance-hero-amount" id="dashBalanceAmountWrap"><span id="dashBalanceAmount">۰</span></div>
       </div>
       <button type="button" class="balance-eye-btn" id="balanceEyeBtn" aria-label="نمایش/پنهان کردن موجودی">
         <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
       </button>
+      <div class="dash-flow-wrap" id="dashFlowWrap">
+        <div class="dash-flow-track"><span class="dash-flow-inc" id="dashFlowInc" style="width:50%"></span></div>
+      </div>
     </div>
+
+    <div class="dash-pulse-strip" id="dashPulseStrip" aria-label="وضعیت لحظه‌ای اقساط و کارها"></div>
 
     <div class="section-heading">
       <h2>مخارج</h2>
@@ -154,6 +162,14 @@
     </div>
     <div id="incomeSourceGrid" class="quick-cat-grid"></div>
 
+    <div class="dash-recent-card" id="dashRecentCard">
+      <div class="dash-recent-head">
+        <h2>آخرین تراکنش‌ها</h2>
+        <button type="button" class="dash-recent-all" id="dashRecentAllBtn">مشاهده همه</button>
+      </div>
+      <div class="dash-recent-list" id="dashRecentList"></div>
+    </div>
+
     <div class="week-cal-card" id="weekCalCard">
       <div class="week-cal-head">
         <h2>تقویم هفته اخیر</h2>
@@ -181,6 +197,12 @@
           <button type="button" class="amount-inline-shortcut" data-target="incomeAmount">۰۰۰</button>
         </label>
         <button type="submit" class="btn btn-income amount-submit-btn">افزودن درآمد</button>
+      </div>
+      <div class="quick-amt-chips" data-amt-target="incomeAmount">
+        <button type="button" class="quick-amt-chip" data-add="500000">+۵۰۰ هزار</button>
+        <button type="button" class="quick-amt-chip" data-add="1000000">+۱ میلیون</button>
+        <button type="button" class="quick-amt-chip" data-add="5000000">+۵ میلیون</button>
+        <button type="button" class="quick-amt-chip" data-add="10000000">+۱۰ میلیون</button>
       </div>
       <label>منبع درآمد
         <select id="incomeSource">
@@ -218,6 +240,12 @@
         </label>
         <button type="submit" class="btn btn-expense amount-submit-btn">افزودن خرج</button>
       </div>
+      <div class="quick-amt-chips" data-amt-target="expenseAmount">
+        <button type="button" class="quick-amt-chip" data-add="50000">+۵۰ هزار</button>
+        <button type="button" class="quick-amt-chip" data-add="100000">+۱۰۰ هزار</button>
+        <button type="button" class="quick-amt-chip" data-add="500000">+۵۰۰ هزار</button>
+        <button type="button" class="quick-amt-chip" data-add="1000000">+۱ میلیون</button>
+      </div>
       <label class="tag-label-icon"><span class="icon-mask" data-icon="tag" style="width:13px;height:13px;color:#E8791A;margin-left:4px;vertical-align:-2px;"></span>برچسب</label>
       <div class="category-picker" id="expenseCategoryPicker"></div>
       <label>تاریخ</label>
@@ -238,6 +266,10 @@
     <div class="section-heading" data-mode-panel="expense">
       <h2 id="expenseListTitle">لیست مخارج</h2>
       <button type="button" id="expenseListFilterClear" class="filter-clear-btn" style="display:none">نمایش همه ✕</button>
+    </div>
+    <div class="entry-search-wrap" data-mode-panel="expense">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="search" id="entrySearchInput" placeholder="جستجو در مخارج و یادداشت‌ها…" autocomplete="off">
     </div>
     <div id="expenseList" class="entry-list" data-mode-panel="expense"></div>
   </section>
@@ -374,7 +406,20 @@
             <span class="split-value"><span id="summaryRemaining">۰</span> تومان</span>
           </div>
         </div>
+        <div class="inst-progress-wrap" id="instProgressWrap">
+          <div class="inst-progress-meta">
+            <span id="instProgLabel">پیشرفت پرداخت ماه</span>
+            <strong id="instProgPct">۰٪</strong>
+          </div>
+          <div class="inst-progress-track"><span class="inst-progress-fill" id="instProgFill" style="width:0%"></span></div>
+        </div>
       </section>
+
+      <div class="inst-filter-bar" id="instFilterBar" role="tablist" aria-label="فیلتر اقساط">
+        <button type="button" class="inst-filter-btn active" data-filter="all">همه <em id="instCntAll">۰</em></button>
+        <button type="button" class="inst-filter-btn" data-filter="pending">باقی‌مانده <em id="instCntPend">۰</em></button>
+        <button type="button" class="inst-filter-btn" data-filter="paid">پرداخت‌شده <em id="instCntPaid">۰</em></button>
+      </div>
 
       <main class="ledger" id="ledger"></main>
 
@@ -442,6 +487,11 @@
       </div>
       <div id="profileNameDisplay" class="profile-name"></div>
       <input type="text" id="profileNameInput" class="profile-name-input" style="display:none;" maxlength="24">
+      <div class="profile-quick-stats" id="profileQuickStats">
+        <div class="pqs-item"><b id="pqsTx">۰</b><span>تراکنش</span></div>
+        <div class="pqs-item"><b id="pqsInst">۰</b><span>قسط فعال</span></div>
+        <div class="pqs-item"><b id="pqsTodo">۰</b><span>کار باز</span></div>
+      </div>
     </div>
 
     <details class="settings-group" name="settingsAccordion">
@@ -552,6 +602,22 @@
     </details>
 
     <details class="settings-group" name="settingsAccordion">
+      <summary class="settings-group-title"><span class="icon-mask" data-icon="download" style="width:15px;height:15px;color:var(--green-deep);margin-left:6px;vertical-align:-3px;"></span>پشتیبان‌گیری و بازیابی</summary>
+      <div class="settings-card">
+        <h2>نسخه‌ی پشتیبان کامل</h2>
+        <p class="hint">
+          از همه‌ی درآمدها، مخارج، اقساط و کارهای خودت یک فایل امن JSON خروجی بگیر یا فایل قبلی رو بازیابی کن.
+        </p>
+        <div class="backup-actions">
+          <button id="btnExportJson" type="button" class="btn btn-income">دانلود بکاپ JSON</button>
+          <button id="btnImportJson" type="button" class="btn btn-ghost">بازیابی بکاپ</button>
+          <input type="file" id="importJsonInput" accept="application/json,.json" hidden>
+        </div>
+        <p id="backupMsg" class="sync-msg"></p>
+      </div>
+    </details>
+
+    <details class="settings-group" name="settingsAccordion">
       <summary class="settings-group-title danger"><span class="icon-mask" data-icon="triangle-alert" style="width:15px;height:15px;color:var(--expense);margin-left:6px;vertical-align:-3px;"></span>منطقه‌ی خطر</summary>
       <div class="settings-card danger-zone">
         <h2>پاک کردن اطلاعات</h2>
@@ -559,7 +625,7 @@
       </div>
     </details>
 
-    <p class="app-version">نسخه‌ی ۱.۵۸</p>
+    <p class="app-version">نسخه‌ی ۲.۰ — نلین</p>
 
   </section>
 
@@ -976,9 +1042,10 @@
 </div>
 <!-- ═══════════════ END ONBOARDING ═══════════════ -->
 
-<script src="script.js?v=149"></script>
-<script src="vital.js?v=149"></script>
-<script src="installments.js?v=149"></script>
-<script src="three-scene.js?v=149"></script>
+<script src="glisse-glass.js?v=151"></script>
+<script src="script.js?v=151"></script>
+<script src="vital.js?v=151"></script>
+<script src="installments.js?v=151"></script>
+<script src="three-scene.js?v=151"></script>
 </body>
 </html>

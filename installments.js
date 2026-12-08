@@ -520,32 +520,90 @@ function toPersianOrdinal(n) {
   return `${TENS_PREFIX[Math.floor(n / 10)]} و ${ORDINAL_UNITS_COMPOUND[n % 10]}`;
 }
 
+let activeInstFilter = "all";
+const instFaDigits = (n) => String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
+
+(function setupInstFilterBar() {
+  const bar = document.getElementById("instFilterBar");
+  if (!bar || bar._bound) return;
+  bar._bound = true;
+  bar.addEventListener("click", (e) => {
+    const btn = e.target.closest(".inst-filter-btn[data-filter]");
+    if (!btn) return;
+    activeInstFilter = btn.dataset.filter;
+    bar.querySelectorAll(".inst-filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderInstallments(currentItems);
+  });
+})();
+
 function renderInstallments(items) {
-  currentItems = items;
+  currentItems = items || [];
 
   const badge = document.getElementById("navBadgeInst");
   if (badge) {
-    const dueSoon = (items || []).some((it) => !it.is_paid && it.days_left <= 3);
+    const dueSoon = currentItems.some((it) => !it.is_paid && it.days_left <= 3);
     badge.hidden = !dueSoon;
+  }
+
+  const paidCnt = currentItems.filter((it) => it.is_paid).length;
+  const pendCnt = currentItems.length - paidCnt;
+  const setCnt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = instFaDigits(v); };
+  setCnt("instCntAll", currentItems.length);
+  setCnt("instCntPend", pendCnt);
+  setCnt("instCntPaid", paidCnt);
+
+  const progWrap = document.getElementById("instProgressWrap");
+  const progFill = document.getElementById("instProgFill");
+  const progPct = document.getElementById("instProgPct");
+  const progLbl = document.getElementById("instProgLabel");
+  if (progWrap && progFill && progPct && progLbl) {
+    if (!currentItems.length) {
+      progWrap.hidden = true;
+    } else {
+      progWrap.hidden = false;
+      const pct = Math.round((paidCnt / currentItems.length) * 100);
+      progPct.textContent = instFaDigits(pct) + "٪";
+      progLbl.textContent = `${instFaDigits(paidCnt)} از ${instFaDigits(currentItems.length)} قسط پرداخت‌شده`;
+      requestAnimationFrame(() => { progFill.style.width = pct + "%"; });
+    }
+  }
+
+  if (typeof window.refreshDashPulse === "function") {
+    try { window.refreshDashPulse(); } catch (_) {}
   }
 
   const ledger = document.getElementById("ledger");
   const empty = document.getElementById("emptyState");
   ledger.innerHTML = "";
 
-  if (!items.length) {
+  if (!currentItems.length) {
     empty.hidden = false;
     return;
   }
   empty.hidden = true;
 
-  for (const item of items) {
+  const filtered = currentItems.filter((it) => {
+    if (activeInstFilter === "pending") return !it.is_paid;
+    if (activeInstFilter === "paid") return it.is_paid;
+    return true;
+  });
+
+  if (!filtered.length) {
+    const msg = activeInstFilter === "pending"
+      ? "همه‌ی اقساط این ماه پرداخت شده‌اند 🎉"
+      : "هنوز قسط پرداخت‌شده‌ای ثبت نشده";
+    ledger.innerHTML = `<div class="inst-filter-empty">${msg}</div>`;
+    return;
+  }
+
+  for (const item of filtered) {
     const row = document.createElement("div");
     row.className = "row";
     if (item.is_paid) row.classList.add("is-paid");
     else if (item.days_left < 0) row.classList.add("is-overdue");
+    else if (item.days_left <= 3) row.classList.add("is-urgent");
 
-    const typeLabel = item.due_type === "monthly" ? "🔁 ماهانه" : "📆 یک‌باره";
+    const typeLabel = item.due_type === "monthly" ? "ماهانه" : "یک‌باره";
 
     row.innerHTML = `
       ${item.is_paid ? `<div class="stamp">پرداخت شد ✓</div>` : ""}
@@ -553,7 +611,7 @@ function renderInstallments(items) {
         <div class="row-title">${escapeHtml(item.title)}</div>
         <div class="row-meta">
           <span>${typeLabel}</span>
-          <span>•</span>
+          <span>،</span>
           <span class="row-day">${dueDayLabel(item)}</span>
           ${statusBadge(item)}
         </div>
@@ -1119,8 +1177,9 @@ seedTestInstallments();
 refreshAll();
 setupNotifications();
 
-// Expose to window for tab switching animation
+// Expose to window for tab switching animation & Dashboard smart pulse
 window.refreshInstallments = refreshAll;
+window.getInstallmentsList = () => store.list();
 window.resetInstallmentNumbers = function() {
   const totalEl = document.getElementById("summaryTotal");
   const paidEl = document.getElementById("summaryPaid");

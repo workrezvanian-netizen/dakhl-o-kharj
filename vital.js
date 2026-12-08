@@ -17,7 +17,7 @@
   /* ---------- موج لمسی شیشه‌ای ظریف روی دکمه‌های نوار پایین و آنالیز ---------- */
   function initPressRipple() {
     if (reduce) return;
-    var SEL = ".dock-add-btn, .header-settings-btn, .ai-card-button, .an-cat, .an-seg-btn, .an-td-jump, .an-today-pill, .an-month-btn";
+    var SEL = ".dock-add-btn, .header-settings-btn, .dash-pulse-card, .quick-amt-chip, .inst-filter-btn, .dash-recent-all, .ai-card-button, .an-cat, .an-seg-btn, .an-td-jump, .an-today-pill, .an-month-btn";
     document.addEventListener("pointerdown", function (e) {
       if (e.button != null && e.button !== 0) return;
       var el = e.target && e.target.closest ? e.target.closest(SEL) : null;

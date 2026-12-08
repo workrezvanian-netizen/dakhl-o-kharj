@@ -432,21 +432,21 @@ body.viewing-past-month .app-header {
 .balance-eye-btn:active { transform: scale(.88) !important; }
 
 /* چیپ‌های شیشه‌ای داخل هیرو (درآمد / مخارج) */
-.vt-hero-stats { flex: 0 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; z-index: 1; }
+.vt-hero-stats { flex: 0 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: relative; z-index: 1; }
 .vt-stat {
-  display: flex; align-items: center; gap: 10px;
-  padding: 11px 12px; border-radius: 20px;
+  display: flex; align-items: center; gap: 7px;
+  padding: 9px 9px; border-radius: 18px;
   background: rgba(255,255,255,.15);
   border: 1px solid rgba(255,255,255,.22);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   min-width: 0;
 }
-.vt-stat-ico { width: 32px; height: 32px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: rgba(255,255,255,.2); }
-.vt-stat-ico svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.vt-stat-ico { width: 28px; height: 28px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; background: rgba(255,255,255,.2); }
+.vt-stat-ico svg { width: 15px; height: 15px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .vt-stat.is-expense .vt-stat-ico { background: rgba(255,198,180,.3); }
-.vt-stat-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
-.vt-stat-t small { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.75); }
-.vt-stat-t b { font-size: 15px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: filter .25s ease; }
+.vt-stat-t { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.vt-stat-t small { font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,.78); }
+.vt-stat-t b { font-size: clamp(11.5px, 3.2vw, 14px); font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: -.3px; white-space: nowrap; direction: ltr; text-align: right; transition: filter .25s ease; }
 .balance-hero-card.is-hidden .vt-stat-t b { filter: blur(7px); }
 
 /* ---------- عنوان بخش‌ها ---------- */
@@ -1445,19 +1445,19 @@ body.viewing-past-month .app-header {
 }
 
 /* =========================================================
-   نوار پایین (v148 — Split Floating Dock)
-   کپسول شیشه‌ای ۴ تب اصلی + گوی دایره‌ای «+» جداگانه + محوشونده زیر نوار
+   نوار پایین (v151 — 0kzh/glisse iOS 26 Liquid Glass Dock)
+   شکست نور واقعی با فیلتر SVG + لبه‌ی نورانی رویه‌ای + عدسی بلوری شناور
    ========================================================= */
 .dock-scrim {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(108px + env(safe-area-inset-bottom, 0px));
+  height: calc(88px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(
     to top,
-    rgba(247, 243, 233, .95) 0%,
-    rgba(247, 243, 233, .62) 48%,
+    rgba(247, 243, 233, .36) 0%,
+    rgba(247, 243, 233, .12) 48%,
     rgba(247, 243, 233, 0) 100%
   );
   z-index: 18;
@@ -1466,8 +1466,8 @@ body.viewing-past-month .app-header {
 body.viewing-past-month .dock-scrim {
   background: linear-gradient(
     to top,
-    rgba(243, 235, 217, .95) 0%,
-    rgba(243, 235, 217, .62) 48%,
+    rgba(243, 235, 217, .38) 0%,
+    rgba(243, 235, 217, .12) 48%,
     rgba(243, 235, 217, 0) 100%
   );
 }
@@ -1503,7 +1503,7 @@ body.sheet-open .dock-wrap {
   }
 }
 
-/* کپسول شیشه‌ای ۴ تب */
+/* کپسول اصلی نوار تب (overflow: visible تا عدسی شیشه‌ای هنگام لمس آزادانه بزرگ شود) */
 .bottom-nav.meniscus-nav {
   position: relative !important;
   inset: auto !important;
@@ -1514,77 +1514,142 @@ body.sheet-open .dock-wrap {
   flex: 1 1 auto !important;
   min-width: 0;
   height: 62px !important;
-  padding: 0 4px !important;
+  padding: 0 5px !important;
   border-radius: 999px !important;
-  background: rgba(255, 255, 255, .86) !important;
-  backdrop-filter: blur(24px) saturate(1.9) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.9) !important;
-  border: 1px solid rgba(255, 255, 255, .96) !important;
-  box-shadow:
-    0 14px 36px rgba(10, 79, 78, .15),
-    0 3px 10px rgba(10, 79, 78, .07),
-    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
-  overflow: hidden !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  touch-action: pan-y !important;
+  isolation: isolate;
 }
-.bottom-nav.meniscus-nav::before { display: none !important; }
+.bottom-nav.meniscus-nav::before,
+.bottom-nav.meniscus-nav::after {
+  content: none !important;
+  display: none !important;
+}
 
-/* کپسول لغزنده نرم (ته‌رنگ نعنایی-تیلِ روشن و براق) */
-.meniscus-bead {
+/* لایه‌ی شیشه‌ی مایع glisse پشت نوار تب (شکست نور SVG + لبه‌ی نورانی رویه‌ای) */
+.lg-tab-bar-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  overflow: hidden;
+  --lg-blur: 3px;
+  --lg-finish: brightness(1.02) saturate(1.95);
+  background-color: rgb(252 252 252 / 0.52);
+  background-image: var(--lg-rim, none);
+  background-size: 100% 100%;
+  backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+  box-shadow:
+    inset 0 4px 10px rgb(0 0 0 / 0.018),
+    0 0 0 0.5px rgb(0 0 0 / 0.065),
+    1.5px 0 0 -0.5px rgb(0 0 0 / 0.07),
+    -1.5px 0 0 -0.5px rgb(0 0 0 / 0.07),
+    0 12px 32px rgb(10 40 40 / 0.14),
+    0 2px 6px rgb(0 0 0 / 0.05);
+}
+/* انعکاس نور دنبال‌کننده‌ی انگشت روی شیشه‌ی نوار هنگام لمس و کشیدن */
+.lg-tab-bar-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle 220px at var(--lg-x, 50%) 50%,
+    rgb(255 255 255 / 0.34),
+    rgb(255 255 255 / 0.12) 55%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.bottom-nav.meniscus-nav[data-lifted] .lg-tab-bar-glass::before {
+  opacity: 1;
+  transition-duration: 100ms;
+}
+
+/* عدسی شیشه‌ی مایع glisse (در حالت عادی کپسول نرم، در لمس/کشیدن قطره‌ی بلوری شناور) */
+.meniscus-bead.lg-tab-lens {
   position: absolute !important;
-  top: 5px !important;
-  bottom: 5px !important;
+  top: 4px !important;
+  bottom: 4px !important;
   left: 0 !important;
   height: auto !important;
   margin: 0 !important;
   border-radius: 999px !important;
-  background-color: transparent !important;
-  background-image: linear-gradient(
-    180deg,
-    rgba(26, 163, 154, .18) 0%,
-    rgba(14, 122, 118, .11) 100%
-  ) !important;
-  border: 1px solid rgba(14, 122, 118, .14) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .9),
-    0 2px 8px rgba(14, 122, 118, .1) !important;
+  border: none !important;
+  background-color: color-mix(in srgb, rgb(255 255 255 / 0.16) calc(var(--lg-under, 0) * 100%), transparent) !important;
+  background-image: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  box-shadow: 0 calc(7px / var(--lg-lift-y, 1)) calc(14px / var(--lg-lift-y, 1))
+    color-mix(in srgb, rgb(0 0 0 / 0.14) calc(var(--lg-lift, 0) * 100%), transparent) !important;
   filter: none !important;
   opacity: 0;
   pointer-events: none;
   z-index: 1;
-  will-change: transform, width;
-  transition:
-    transform .42s cubic-bezier(.28, 1.24, .48, 1),
-    width .32s var(--vt-ease),
-    opacity .22s ease !important;
+  will-change: transform;
+  transform-origin: center;
+  transition: opacity 140ms ease !important;
 }
-.meniscus-bead.is-ready {
+.meniscus-bead.lg-tab-lens.is-ready {
   opacity: 1 !important;
   visibility: visible !important;
 }
-.meniscus-bead.is-dragging {
-  transition: none !important;
-  background-image: linear-gradient(
-    180deg,
-    rgba(26, 163, 154, .24) 0%,
-    rgba(14, 122, 118, .15) 100%
-  ) !important;
+/* حالت استراحت (Resting Selection Pill) — با بلند شدن عدسی محو می‌شود */
+.meniscus-bead.lg-tab-lens::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(10 79 78 / 0.095);
+  opacity: var(--lg-rest, 1);
+  pointer-events: none;
+}
+/* لبه‌ی براق و بلوری عدسی هنگام بلند شدن (Procedural Rim Map) */
+.lg-tab-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--lg-lift, 0);
+  pointer-events: none;
+  background-size: 100% 100%;
+  box-shadow:
+    inset 0 1px 0.6px rgb(255 255 255 / 0.92),
+    inset 0 -1px 0.8px rgb(255 255 255 / 0.55),
+    0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+.bottom-nav.meniscus-nav[data-refracting] .lg-tab-rim {
+  background-image: var(--lg-rim-bright, none);
+}
+/* وقتی عدسی بلند شده، پس‌زمینه‌ی پشت خودش را با فیلتر SVG glisse می‌شکند */
+.bottom-nav.meniscus-nav[data-under] .meniscus-bead.lg-tab-lens {
+  backdrop-filter: var(--lg-filter, blur(1.5px) saturate(1.75)) !important;
+  -webkit-backdrop-filter: var(--lg-filter, blur(1.5px) saturate(1.75)) !important;
+  z-index: 3;
 }
 .bottom-nav.meniscus-nav.bead-hidden .meniscus-bead {
   opacity: 0 !important;
   pointer-events: none;
 }
 
-/* دکمه‌های تب با آیکون‌های دو‌رنگ (Duotone) */
+/* دکمه‌های تب با آیکون‌های دو‌رنگ (Duotone) خوانا روی شیشه‌ی شفاف */
 .bottom-nav.meniscus-nav .nav-btn {
+  position: relative;
+  z-index: 2;
   flex: 1;
   height: 100%;
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  color: #6B8480 !important;
-  transition: color .22s ease !important;
+  color: rgba(16, 42, 42, .72) !important;
+  transition: color .2s ease !important;
 }
 .bottom-nav.meniscus-nav .nav-btn .nav-icon {
   position: relative;
@@ -1609,15 +1674,15 @@ body.sheet-open .dock-wrap {
 .bottom-nav.meniscus-nav .nav-btn svg .ico-fill {
   fill: transparent !important;
   stroke: none !important;
-  transition: fill .25s ease;
+  transition: fill .22s ease;
 }
 .bottom-nav.meniscus-nav .nav-btn svg .ico-stroke {
   fill: none !important;
   stroke: currentColor !important;
-  stroke-width: 1.85 !important;
+  stroke-width: 1.9 !important;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: stroke .22s ease, stroke-width .22s ease;
+  transition: stroke .2s ease, stroke-width .2s ease;
 }
 .bottom-nav.meniscus-nav .nav-btn .nav-label {
   display: block !important;
@@ -1632,24 +1697,25 @@ body.sheet-open .dock-wrap {
 }
 .bottom-nav.meniscus-nav .nav-btn.active,
 .bottom-nav.meniscus-nav .nav-btn.is-drag-target {
-  color: var(--vt-teal-3) !important;
+  color: #095C59 !important;
 }
 .bottom-nav.meniscus-nav .nav-btn.active svg .ico-fill,
 .bottom-nav.meniscus-nav .nav-btn.is-drag-target svg .ico-fill {
-  fill: rgba(26, 163, 154, .26) !important;
+  fill: rgba(26, 163, 154, .28) !important;
 }
-.bottom-nav.meniscus-nav .nav-btn.active svg .ico-stroke {
-  stroke: var(--vt-teal-3) !important;
-  stroke-width: 2.15 !important;
+.bottom-nav.meniscus-nav .nav-btn.active svg .ico-stroke,
+.bottom-nav.meniscus-nav .nav-btn.is-drag-target svg .ico-stroke {
+  stroke: #095C59 !important;
+  stroke-width: 2.2 !important;
 }
 .bottom-nav.meniscus-nav .nav-btn.active .nav-icon {
-  transform: translateY(-1px) scale(1.06) !important;
+  transform: translateY(-1px) scale(1.05) !important;
 }
 .bottom-nav.meniscus-nav .nav-btn.active .nav-label {
   font-weight: 900;
 }
 .bottom-nav.meniscus-nav .nav-btn:active .nav-icon {
-  transform: scale(.9) !important;
+  transform: scale(1.1) !important;
 }
 
 /* نقطه‌ی اعلان هوشمند روی اقساط و کارها */
@@ -1661,31 +1727,42 @@ body.sheet-open .dock-wrap {
   height: 7px;
   border-radius: 50%;
   background: #D95338;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, .95);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .92);
 }
 .nav-badge[hidden] { display: none !important; }
 
-/* گوی شناور ثبت سریع (+) */
+/* گوی شیشه‌ی مایع جداگانه برای ثبت سریع (+) — glisse iOS 26 Liquid Glass Orb */
+.dock-add-btn.lg-dock-orb,
 .dock-add-btn {
   position: relative;
   flex: 0 0 60px !important;
   width: 60px !important;
   height: 60px !important;
   border-radius: 50% !important;
-  border: 1px solid rgba(255, 255, 255, .36) !important;
-  background: linear-gradient(148deg, #1EB2A8 0%, #0E7A76 55%, #094D4B 100%) !important;
+  border: none !important;
+  --lg-blur: 3px;
+  --lg-finish: brightness(1.04) saturate(1.9);
+  background-color: rgba(14, 122, 118, .74) !important;
+  background-image: var(--lg-rim, radial-gradient(85% 90% at 32% 16%, rgba(255, 255, 255, .52) 0%, transparent 50%)) !important;
+  background-size: 100% 100% !important;
+  backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish)) !important;
   color: #fff !important;
   box-shadow:
-    0 12px 28px rgba(10, 85, 82, .36),
-    0 3px 8px rgba(10, 85, 82, .16),
-    inset 0 1px 0 rgba(255, 255, 255, .38) !important;
+    inset 0 1px 0.8px rgba(255, 255, 255, .62),
+    0 0 0 0.5px rgba(10, 79, 78, .18),
+    0 12px 30px rgba(10, 79, 78, .26),
+    0 2px 8px rgba(0, 0, 0, .08) !important;
   display: grid !important;
   place-items: center;
   padding: 0 !important;
   cursor: pointer;
-  transition: transform .3s var(--vt-spring), background .28s ease, box-shadow .28s ease !important;
+  overflow: hidden;
+  transition: transform .3s var(--vt-spring), background-color .24s ease, box-shadow .24s ease !important;
 }
 .dock-add-icon {
+  position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 26px;
@@ -1701,18 +1778,18 @@ body.sheet-open .dock-wrap {
   stroke-linecap: round;
   stroke-linejoin: round;
   transform: none !important;
-  filter: none !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .18)) !important;
 }
 .dock-add-btn:active {
   transform: scale(.9) !important;
 }
-/* در تب ثبت: آیکون + به × می‌چرخد و با لمس دوباره به تب قبلی برمی‌گردد */
+/* در تب ثبت: گوی شیشه‌ای دودی با آیکون × */
 .dock-add-btn.active {
-  background: linear-gradient(148deg, #1E3E3D 0%, #0F2625 100%) !important;
+  background-color: rgba(15, 42, 41, .78) !important;
   box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, .42),
     0 0 0 4px rgba(26, 163, 154, .22),
-    0 12px 28px rgba(10, 40, 40, .32),
-    inset 0 1px 0 rgba(255, 255, 255, .2) !important;
+    0 12px 28px rgba(10, 40, 40, .3) !important;
 }
 .dock-add-btn.active .dock-add-icon {
   transform: rotate(45deg);
@@ -2057,36 +2134,36 @@ body.sheet-open .dock-wrap {
   transition: background .25s ease, transform .25s var(--vt-ease);
 }
 
-/* ---------- ۷) جابه‌جایی تب‌ها (مطابق نسخه‌ی اصلی گیتهاب) ---------- */
-.tab.active { animation-name: vtTabIn !important; animation-duration: .5s !important; animation-timing-function: var(--vt-ease) !important; }
+/* ---------- ۷) جابه‌جایی تب‌ها (60fps GPU-Only بدون filter:blur) ---------- */
+.tab.active { animation-name: vtTabIn !important; animation-duration: .34s !important; animation-timing-function: var(--vt-ease) !important; }
 .tab.slide-from-right { animation-name: vtTabInR !important; }
 .tab.slide-from-left { animation-name: vtTabInL !important; }
-@keyframes vtTabIn  { from { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes vtTabInR { from { opacity: 0; transform: translateX(36px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes vtTabInL { from { opacity: 0; transform: translateX(-36px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes vtTabIn  { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.99); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes vtTabInR { from { opacity: 0; transform: translate3d(26px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes vtTabInL { from { opacity: 0; transform: translate3d(-26px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 
 /* ورود پلکانی عناصر (کلاس vt-enter را vital.js موقتاً روی تب فعال می‌گذارد) */
 .tab.vt-enter > *,
 .tab.vt-enter .inst-app > *,
 .tab.vt-enter .todo-app > * {
-  animation: vtRise .65s var(--vt-ease) both;
-  animation-delay: calc(var(--vi, 0) * 70ms);
+  animation: vtRise .5s var(--vt-ease) both;
+  animation-delay: calc(var(--vi, 0) * 55ms);
 }
 .tab.vt-enter .quick-cat-card,
 .tab.vt-enter .an-kpi,
 .tab.vt-enter .entry-row,
 #tab-installments.vt-enter .row,
 .tab.vt-enter .week-cal-day {
-  animation: vtPop .6s var(--vt-spring) both;
-  animation-delay: calc(140ms + var(--vc, 0) * 45ms);
+  animation: vtPop .48s var(--vt-spring) both;
+  animation-delay: calc(100ms + var(--vc, 0) * 35ms);
 }
-@keyframes vtRise { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
-@keyframes vtPop  { from { opacity: 0; transform: scale(.82) translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes vtRise { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(.98); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes vtPop  { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.88); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 
 /* نبض آرام روی کارت اصلی */
 .balance-hero-card::after { animation: vtDrift 9s ease-in-out infinite alternate; }
 
-button { -webkit-tap-highlight-color: transparent; }
+button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
 /* ---------- ۸) جشن موفقیت ارتقایافته بعد از ثبت ---------- */
 .vt-celebrate {
@@ -2146,6 +2223,492 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .vt-celebrate-t { position: absolute; top: calc(50% + 84px); text-align: center; color: var(--vt-ink); font-weight: 900; font-size: 20px; animation: vtRise .55s .22s var(--vt-ease) both; }
 .vt-celebrate-t small { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--vt-mute); font-variant-numeric: tabular-nums; }
+
+/* =========================================================
+   v150 — Nelin Signature Edition (Mobile PWA + Executive UX)
+   ========================================================= */
+
+/* ۱) مهندسی بومی PWA (100dvh + بدون زوم خودکار iOS Safari + تایپوگرافی سیال) */
+html, body, .app-scroll {
+  height: 100dvh;
+}
+#tab-entry input,
+#tab-entry select,
+#tab-settings input,
+#tab-settings select,
+#tkQuickInput,
+#sheetOverlay input,
+#sheetOverlay select,
+#piTaskSheet input,
+#piFolderSheet input {
+  font-size: 16px !important;
+}
+.balance-hero-amount,
+#tab-installments .summary-amount {
+  font-size: clamp(24px, 7.6vw, 34px) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ۲) کارت ثروت پلاتینیومی داشبورد: برچسب پس‌انداز + نوار نسبت جریان نقدی */
+.balance-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+.balance-label-row .balance-hero-label {
+  margin-bottom: 0 !important;
+}
+.dash-save-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #0D3D3E;
+  background: linear-gradient(135deg, #FBF2D5, #F1D37A);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .14);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.dash-save-badge.is-neg {
+  color: #fff;
+  background: rgba(255, 198, 180, .28);
+  border: 1px solid rgba(255, 220, 210, .4);
+}
+.dash-save-badge[hidden] { display: none !important; }
+.dash-flow-wrap {
+  flex: 0 0 100%;
+  order: 5;
+  position: relative;
+  z-index: 1;
+  margin-top: -4px;
+}
+.dash-flow-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 196, 178, .34);
+  overflow: hidden;
+}
+.dash-flow-inc {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F7E199, #8CF5E5);
+  transition: width .85s var(--vt-ease);
+}
+
+/* ۳) نوار وضعیت لحظه‌ای داشبورد (قسط نزدیک + کارهای امروز) */
+.dash-pulse-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+.dash-pulse-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 11px;
+  min-height: 60px;
+  border-radius: 22px;
+  border: 1px solid var(--vt-line);
+  background: var(--vt-card);
+  box-shadow: var(--vt-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  min-width: 0;
+  transition: transform .2s var(--vt-spring);
+}
+.dash-pulse-card:active { transform: scale(.95); }
+.dash-pulse-card.is-urgent {
+  border-color: rgba(214, 92, 62, .28);
+  background: linear-gradient(135deg, rgba(255, 255, 255, .9), rgba(255, 241, 237, .85));
+}
+.dash-pulse-card.is-urgent::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #DF5536;
+  box-shadow: 0 0 0 3px rgba(223, 85, 54, .18);
+}
+.dash-pulse-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.dash-pulse-ico.is-inst {
+  background: linear-gradient(145deg, rgba(26, 163, 154, .18), rgba(14, 122, 118, .12));
+  color: var(--vt-teal-3);
+}
+.dash-pulse-ico.is-todo {
+  background: linear-gradient(145deg, rgba(243, 215, 122, .32), rgba(201, 162, 39, .15));
+  color: #8C6A11;
+}
+.dash-pulse-card.is-urgent .dash-pulse-ico {
+  background: rgba(223, 85, 54, .14);
+  color: #C24A2E;
+}
+.dash-pulse-ico svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dash-pulse-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.dash-pulse-body b {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--vt-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-pulse-body small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--vt-mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-pulse-card.is-urgent .dash-pulse-body small {
+  color: #C24A2E;
+}
+
+/* ۴) خط ظریف سهم هزینه زیر کاشی‌های مخارج */
+.quick-cat-card {
+  position: relative;
+  overflow: hidden;
+}
+.quick-cat-meter {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(10, 79, 78, .06);
+  overflow: hidden;
+  opacity: 0;
+}
+.quick-cat-card.has-spend .quick-cat-meter { opacity: 1; }
+.quick-cat-meter i {
+  display: block;
+  height: 100%;
+  width: var(--share, 0%);
+  border-radius: 999px;
+  background: var(--cc, var(--vt-teal-2));
+  transition: width .7s var(--vt-ease);
+}
+
+/* ۵) کارت «آخرین تراکنش‌ها» در داشبورد */
+.dash-recent-card {
+  margin: 22px 0 6px;
+  padding: 16px 15px 12px;
+  border-radius: 28px;
+  background: var(--vt-card);
+  border: 1px solid var(--vt-line);
+  box-shadow: var(--vt-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.dash-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.dash-recent-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--vt-ink);
+}
+.dash-recent-all {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--vt-teal-3);
+  background: rgba(14, 122, 118, .1);
+  cursor: pointer;
+  transition: transform .18s var(--vt-spring);
+}
+.dash-recent-all:active { transform: scale(.93); }
+.dash-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dash-recent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .74);
+  border: 1px solid rgba(10, 79, 78, .05);
+}
+.dash-recent-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--rc, #0E7A76) 15%, #fff);
+}
+.dash-recent-ico .icon-mask { width: 19px; height: 19px; }
+.dash-recent-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dash-recent-info b {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--vt-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-recent-info small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vt-mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-recent-amt {
+  font-size: 13px;
+  font-weight: 900;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dash-recent-amt.is-inc { color: var(--vt-teal-2); }
+.dash-recent-amt.is-exp { color: #C24A2E; }
+.dash-recent-empty {
+  margin: 6px 0;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--vt-mute);
+}
+
+/* ۶) چیپ‌های مبلغ سریع و نوار جستجو در تب ثبت تراکنش */
+.quick-amt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 10px;
+}
+.quick-amt-chip {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(14, 122, 118, .15);
+  background: rgba(255, 255, 255, .86);
+  color: var(--vt-teal-3);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform .18s var(--vt-spring), background .18s ease;
+}
+.quick-amt-chip:active {
+  transform: scale(.93);
+  background: var(--green-soft);
+}
+.entry-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  margin: 0 0 10px;
+  border-radius: 18px;
+  background: var(--vt-card);
+  border: 1px solid var(--vt-line);
+  box-shadow: var(--vt-shadow);
+}
+.entry-search-wrap svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--vt-mute);
+  stroke-width: 2;
+  stroke-linecap: round;
+  flex-shrink: 0;
+}
+.entry-search-wrap input {
+  flex: 1;
+  border: none !important;
+  background: transparent !important;
+  padding: 6px 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: var(--vt-ink);
+  font-family: inherit;
+}
+
+/* ۷) نوار پیشرفت پرداخت و فیلتر سریع اقساط */
+.inst-progress-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, .18);
+}
+.inst-progress-wrap[hidden] { display: none !important; }
+.inst-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .85);
+  margin-bottom: 7px;
+}
+.inst-progress-meta strong {
+  color: #F7E199;
+  font-weight: 900;
+}
+.inst-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .18);
+  overflow: hidden;
+}
+.inst-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F7E199, #7FF5E6);
+  transition: width .85s var(--vt-ease);
+}
+.inst-filter-bar {
+  display: flex;
+  gap: 8px;
+  padding: 4px 20px 10px;
+}
+.inst-filter-btn {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--vt-line);
+  background: var(--vt-card);
+  color: var(--vt-mute);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-shadow: var(--vt-shadow);
+  transition: transform .18s var(--vt-spring), background .2s ease, color .2s ease;
+}
+.inst-filter-btn:active { transform: scale(.94); }
+.inst-filter-btn em {
+  font-style: normal;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(10, 79, 78, .08);
+  color: inherit;
+}
+.inst-filter-btn.active {
+  background: linear-gradient(150deg, #0D3D3E, #0E6B68);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(10, 79, 78, .25);
+}
+.inst-filter-btn.active em {
+  background: rgba(255, 255, 255, .2);
+  color: #FBF2D5;
+}
+.inst-filter-empty {
+  text-align: center;
+  padding: 24px 16px;
+  border-radius: 24px;
+  background: var(--vt-card);
+  border: 1px dashed rgba(10, 79, 78, .18);
+  color: var(--vt-mute);
+  font-size: 13px;
+  font-weight: 700;
+}
+#tab-installments .row.is-urgent {
+  border-color: rgba(223, 85, 54, .32) !important;
+}
+#tab-installments .row.is-overdue {
+  border-color: rgba(194, 74, 46, .45) !important;
+}
+
+/* ۸) آمار سریع پروفایل و دکمه‌های پشتیبان‌گیری در تنظیمات */
+.profile-quick-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(10, 79, 78, .08);
+}
+.pqs-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 6px;
+  border-radius: 16px;
+  background: rgba(14, 122, 118, .06);
+}
+.pqs-item b {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--vt-teal-3);
+  font-variant-numeric: tabular-nums;
+}
+.pqs-item span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--vt-mute);
+}
+.backup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .vt-ambient, .vt-ripple { display: none !important; }

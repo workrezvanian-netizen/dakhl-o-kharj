@@ -585,6 +585,9 @@ function updateTodoNavBadge() {
 
 /* ---------- Floating Dock Sliding Pill ---------- */
 function moveNavBead(tab, opts = {}) {
+  if (window.GlisseDock && typeof window.GlisseDock.setTab === "function") {
+    return window.GlisseDock.setTab(tab || "dashboard", !!opts.instant);
+  }
   const nav = document.getElementById("bottomNav") || document.querySelector(".bottom-nav");
   const bead = document.getElementById("navBead");
   if (!nav || !bead) return false;
@@ -622,7 +625,7 @@ function moveNavBead(tab, opts = {}) {
   bead.style.left = "0px";
   bead.style.marginLeft = "0px";
   bead.style.marginTop = "0px";
-  bead.style.transform = `translate3d(${nextX}px, 0, 0)`;
+  bead.style.setProperty("transform", `translate3d(${nextX}px, 0, 0)`, "important");
   bead.dataset.x = String(nextX);
   bead.dataset.w = String(beadW);
   bead.classList.add("is-ready");
@@ -632,7 +635,7 @@ function moveNavBead(tab, opts = {}) {
 function setupMeniscusNavDrag() {
   const nav = document.getElementById("bottomNav");
   const bead = document.getElementById("navBead");
-  if (!nav || !bead || nav._meniscusDrag) return;
+  if (!nav || !bead || nav._meniscusDrag || nav._glisseInit || window.GlisseDock) return;
   nav._meniscusDrag = true;
 
   let dragging = false;
@@ -663,7 +666,7 @@ function setupMeniscusNavDrag() {
     let left = (clientX - navRect.left) - beadW / 2;
     left = Math.max(pad, Math.min(navRect.width - beadW - pad, left));
     nav.classList.remove("bead-hidden");
-    bead.style.transform = `translate3d(${Math.round(left)}px, 0, 0) scale(1.03, 0.96)`;
+    bead.style.setProperty("transform", `translate3d(${Math.round(left)}px, 0, 0) scale(1.06, 0.95)`, "important");
   }
 
   nav.addEventListener("pointerdown", (e) => {
@@ -824,6 +827,7 @@ function switchTab(tab, opts = {}) {
     const sLbl = inSettings ? "بستن تنظیمات" : "تنظیمات";
     settingsBtn.setAttribute("aria-label", sLbl);
     settingsBtn.setAttribute("title", sLbl);
+    if (inSettings && typeof renderProfileCard === "function") renderProfileCard();
   }
 
   const scrollRoot = document.getElementById("appScroll");
@@ -1337,6 +1341,17 @@ function renderIncomeList() {
   wrap.innerHTML = items.map((x) => entryRowHTML(x, "income")).join("");
 }
 
+let _entrySearchQuery = "";
+
+function escapeHtmlSafe(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function renderExpenseList() {
   const wrap = document.getElementById("expenseList");
   const clearBtn = document.getElementById("expenseListFilterClear");
@@ -1350,9 +1365,19 @@ function renderExpenseList() {
     clearBtn.style.display = "none";
     titleEl.textContent = "لیست مخارج";
   }
+  if (_entrySearchQuery) {
+    const q = _entrySearchQuery.toLowerCase();
+    items = items.filter((x) =>
+      String(x.category || "").toLowerCase().includes(q) ||
+      String(x.note || "").toLowerCase().includes(q)
+    );
+  }
   items = sortEntriesDesc(items);
   if (!items.length) {
-    wrap.innerHTML = `<p class="empty-hint">${expenseListFilter ? "خرجی با این برچسب ثبت نشده" : (isViewingCurrentMonth() ? "هنوز خرجی ثبت نشده" : "خرجی در این ماه ثبت نشده")}</p>`;
+    const msg = _entrySearchQuery
+      ? "نتیجه‌ای برای این جستجو پیدا نشد"
+      : (expenseListFilter ? "خرجی با این برچسب ثبت نشده" : (isViewingCurrentMonth() ? "هنوز خرجی ثبت نشده" : "خرجی در این ماه ثبت نشده"));
+    wrap.innerHTML = `<p class="empty-hint">${msg}</p>`;
     return;
   }
   wrap.innerHTML = items.map((x) => entryRowHTML(x, "expense")).join("");
@@ -1360,11 +1385,13 @@ function renderExpenseList() {
 
 function entryRowHTML(x, type) {
   const isIncome = type === "income";
-  const title = isIncome ? x.source : x.category;
+  const rawTitle = isIncome ? x.source : x.category;
+  const title = escapeHtmlSafe(rawTitle);
   const iconKey = isIncome ? (INCOME_SOURCE_ICON[x.source] || "wallet") : catIcon(x.category);
-  const noteHTML = x.note ? `<strong class="entry-note-bold">${x.note}</strong>` : "";
-  const sub = [formatDateFa(x.date), noteHTML].filter(Boolean).join(" · ");
+  const noteHTML = x.note ? `<strong class="entry-note-bold">${escapeHtmlSafe(x.note)}</strong>` : "";
+  const sub = [formatDateFa(x.date), noteHTML].filter(Boolean).join("، ");
   const rowColor = isIncome ? null : catColor(x.category);
+  const safeId = escapeHtmlSafe(x.id);
   return `
     <div class="entry-row" style="${rowColor ? `background:${rowColor}17` : ""}">
       <div class="entry-row-main">
@@ -1376,7 +1403,7 @@ function entryRowHTML(x, type) {
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
         <span class="entry-amount ${isIncome ? "income-amt" : "expense-amt"}">${isIncome ? "+" : "−"}${fmtAmount(x.amount)}</span>
-        <button class="entry-delete" onclick="${isIncome ? "deleteIncome" : "deleteExpense"}('${x.id}')">✕</button>
+        <button class="entry-delete" onclick="${isIncome ? "deleteIncome" : "deleteExpense"}('${safeId}')">✕</button>
       </div>
     </div>`;
 }
@@ -1718,7 +1745,29 @@ function renderDashboard() {
 
   const total = totalIncome + totalExpense;
   const incomePct = total ? (totalIncome / total) * 100 : 50;
-  const expensePct = total ? (totalExpense / total) * 100 : 50;
+
+  // نرخ پس‌انداز و نوار نسبت درآمد به مخارج داخل هیرو
+  const saveBadge = document.getElementById("dashSaveBadge");
+  if (saveBadge) {
+    if (totalIncome > 0) {
+      const rate = Math.round(((totalIncome - totalExpense) / totalIncome) * 100);
+      saveBadge.hidden = false;
+      saveBadge.classList.toggle("is-neg", rate < 0);
+      saveBadge.textContent = rate >= 0
+        ? `پس‌انداز ${toPersianDigits(rate)}٪`
+        : `کسری ${toPersianDigits(Math.abs(rate))}٪`;
+    } else if (totalExpense > 0) {
+      saveBadge.hidden = false;
+      saveBadge.classList.add("is-neg");
+      saveBadge.textContent = "بدون درآمد ثبت‌شده";
+    } else {
+      saveBadge.hidden = true;
+    }
+  }
+  const flowInc = document.getElementById("dashFlowInc");
+  if (flowInc) {
+    flowInc.style.width = `${Math.max(4, Math.min(96, Math.round(incomePct)))}%`;
+  }
 
   const byCat = {};
   expenses.forEach((x) => { byCat[x.category] = (byCat[x.category] || 0) + x.amount; });
@@ -1729,11 +1778,14 @@ function renderDashboard() {
     catWrap.innerHTML = state.categories.map((c) => {
       const color = catColor(c.name);
       const amt = byCat[c.name] || 0;
+      const share = totalExpense > 0 && amt > 0 ? Math.max(8, Math.round((amt / totalExpense) * 100)) : 0;
+      const safeName = escapeHtmlSafe(c.name);
       return `
-        <button type="button" class="quick-cat-card" style="--cc:${color}" onclick="quickAddExpense('${c.name.replace(/'/g, "\\'")}')">
+        <button type="button" class="quick-cat-card ${amt > 0 ? "has-spend" : ""}" style="--cc:${color};--share:${share}%" onclick="quickAddExpense('${c.name.replace(/'/g, "\\'")}')">
           <span class="quick-cat-bubble">${iconSpanHTML(c.icon, `color:${color}`)}</span>
-          <span class="quick-cat-name">${c.name}</span>
+          <span class="quick-cat-name">${safeName}</span>
           <span class="quick-cat-amount">${fmtAmount(amt)}</span>
+          <span class="quick-cat-meter" aria-hidden="true"><i></i></span>
         </button>`;
     }).join("");
   }
@@ -1746,14 +1798,169 @@ function renderDashboard() {
     const palette = INCOME_CARD_PALETTE[i % INCOME_CARD_PALETTE.length];
     const amt = bySource[source] || 0;
     const iconKey = INCOME_SOURCE_ICON[source] || "wallet";
+    const safeSource = escapeHtmlSafe(source);
     return `
       <button type="button" class="quick-cat-card" style="--cc:${palette.icon}" onclick="quickAddIncome('${source.replace(/'/g, "\\'")}')">
         <span class="quick-cat-bubble">${iconSpanHTML(iconKey, `color:${palette.icon}`)}</span>
-        <span class="quick-cat-name">${source}</span>
+        <span class="quick-cat-name">${safeSource}</span>
         <span class="quick-cat-amount">${fmtAmount(amt)}</span>
       </button>`;
   }).join("");
+
+  renderDashPulse();
+  renderDashRecent(incomes, expenses);
 }
+
+// ---------- نوار وضعیت لحظه‌ای داشبورد (قسط نزدیک + کارهای امروز) ----------
+function renderDashPulse() {
+  const wrap = document.getElementById("dashPulseStrip");
+  if (!wrap) return;
+
+  // اقساط نزدیک
+  let instTitle = "اقساط ماه";
+  let instSub = "قسطی ثبت نشده";
+  let instUrgent = false;
+  try {
+    const list = typeof window.getInstallmentsList === "function"
+      ? window.getInstallmentsList()
+      : [];
+    const unpaid = list.filter((it) => !it.is_paid).sort((a, b) => a.days_left - b.days_left);
+    if (unpaid.length) {
+      const next = unpaid[0];
+      instTitle = next.title;
+      if (next.days_left < 0) {
+        instSub = `${toPersianDigits(Math.abs(next.days_left))} روز گذشته`;
+        instUrgent = true;
+      } else if (next.days_left === 0) {
+        instSub = "سررسید امروز";
+        instUrgent = true;
+      } else {
+        instSub = `${toPersianDigits(next.days_left)} روز دیگر`;
+        instUrgent = next.days_left <= 3;
+      }
+    } else if (list.length) {
+      instTitle = "اقساط این ماه";
+      instSub = "همه پرداخت شد ✓";
+    }
+  } catch (_) {}
+
+  // کارهای باز / امروز
+  let todoTitle = "کارهای امروز";
+  let todoSub = "همه‌چیز مرتب است ✓";
+  let todoUrgent = false;
+  try {
+    const lists = (state && state.todo && Array.isArray(state.todo.lists)) ? state.todo.lists : [];
+    let openCnt = 0, dueNow = 0;
+    lists.forEach((f) => (f.tasks || []).forEach((t) => {
+      if (!t.done) {
+        openCnt += 1;
+        if (t.due && typeof piDayDiff === "function" && piDayDiff(t.due) <= 0) dueNow += 1;
+      }
+    }));
+    if (dueNow > 0) {
+      todoTitle = `${toPersianDigits(dueNow)} کار فوری امروز`;
+      todoSub = `${toPersianDigits(openCnt)} کار باقی‌مانده`;
+      todoUrgent = true;
+    } else if (openCnt > 0) {
+      todoTitle = `${toPersianDigits(openCnt)} کار باقی‌مانده`;
+      todoSub = "بدون کار عقب‌افتاده";
+    }
+  } catch (_) {}
+
+  wrap.innerHTML = `
+    <button type="button" class="dash-pulse-card ${instUrgent ? "is-urgent" : ""}" data-pulse-tab="installments">
+      <span class="dash-pulse-ico is-inst">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v3.5M16 3v3.5M9.2 15l2 2 3.8-4"/></svg>
+      </span>
+      <span class="dash-pulse-body">
+        <b>${escapeHtmlSafe(instTitle)}</b>
+        <small>${escapeHtmlSafe(instSub)}</small>
+      </span>
+    </button>
+    <button type="button" class="dash-pulse-card ${todoUrgent ? "is-urgent" : ""}" data-pulse-tab="todo">
+      <span class="dash-pulse-ico is-todo">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.2"/><path d="M8.6 12.2l2.3 2.3 4.6-5"/></svg>
+      </span>
+      <span class="dash-pulse-body">
+        <b>${escapeHtmlSafe(todoTitle)}</b>
+        <small>${escapeHtmlSafe(todoSub)}</small>
+      </span>
+    </button>`;
+  wrap.querySelectorAll("[data-pulse-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.pulseTab));
+  });
+}
+window.refreshDashPulse = renderDashPulse;
+
+// ---------- آخرین تراکنش‌های ماه در داشبورد ----------
+function renderDashRecent(incomes, expenses) {
+  const card = document.getElementById("dashRecentCard");
+  const list = document.getElementById("dashRecentList");
+  if (!card || !list) return;
+
+  const merged = sortEntriesDesc([
+    ...(incomes || []).map((x) => ({ ...x, __type: "income" })),
+    ...(expenses || []).map((x) => ({ ...x, __type: "expense" }))
+  ]).slice(0, 4);
+
+  if (!merged.length) {
+    list.innerHTML = `<p class="dash-recent-empty">تراکنشی در این ماه ثبت نشده — با دکمه‌ی + شروع کن</p>`;
+    return;
+  }
+
+  list.innerHTML = merged.map((x) => {
+    const isInc = x.__type === "income";
+    const rawTitle = isInc ? (x.source || "درآمد") : (x.category || "خرج");
+    const iconKey = isInc ? (INCOME_SOURCE_ICON[x.source] || "wallet") : catIcon(x.category);
+    const color = isInc ? "#0E7A76" : catColor(x.category);
+    const meta = [formatDateFa(x.date), x.note ? escapeHtmlSafe(x.note) : ""].filter(Boolean).join("، ");
+    return `
+      <div class="dash-recent-row">
+        <span class="dash-recent-ico" style="--rc:${color}">${iconSpanHTML(iconKey, `color:${color}`)}</span>
+        <div class="dash-recent-info">
+          <b>${escapeHtmlSafe(rawTitle)}</b>
+          <small>${meta}</small>
+        </div>
+        <span class="dash-recent-amt ${isInc ? "is-inc" : "is-exp"}">${isInc ? "+" : "−"}${fmtAmount(x.amount)}</span>
+      </div>`;
+  }).join("");
+}
+
+(function setupDashRecentAndEntryPowerups() {
+  const allBtn = document.getElementById("dashRecentAllBtn");
+  if (allBtn) {
+    allBtn.addEventListener("click", () => {
+      switchTab("entry");
+      setEntryMode("expense");
+    });
+  }
+
+  // جستجوی زنده در لیست مخارج
+  const searchIn = document.getElementById("entrySearchInput");
+  if (searchIn) {
+    searchIn.addEventListener("input", () => {
+      _entrySearchQuery = (searchIn.value || "").trim();
+      renderExpenseList();
+    });
+  }
+
+  // چیپ‌های افزودن سریع مبلغ (+۵۰ هزار، +۱۰۰ هزار، ...)
+  document.querySelectorAll(".quick-amt-chips[data-amt-target]").forEach((bar) => {
+    const targetId = bar.dataset.amtTarget;
+    bar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".quick-amt-chip[data-add]");
+      if (!btn) return;
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      const addVal = Number(btn.dataset.add) || 0;
+      const curRaw = String(input.value || "").replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[^0-9]/g, "");
+      const nextVal = (Number(curRaw) || 0) + addVal;
+      input.value = nextVal.toLocaleString("en-US");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+    });
+  });
+})();
 
 function quickAddExpense(categoryName) {
   selectedExpenseCategoryName = categoryName;
@@ -3376,8 +3583,98 @@ function renderProfileCard() {
     img.style.display = "none";
     defaultAvatar.style.display = "";
   }
+  const txEl = document.getElementById("pqsTx");
+  const instEl = document.getElementById("pqsInst");
+  const todoEl = document.getElementById("pqsTodo");
+  if (txEl) txEl.textContent = toPersianDigits((state.incomes?.length || 0) + (state.expenses?.length || 0));
+  if (instEl) {
+    try {
+      const instList = typeof window.getInstallmentsList === "function" ? window.getInstallmentsList() : [];
+      instEl.textContent = toPersianDigits(instList.filter((x) => !x.is_paid).length);
+    } catch (_) { instEl.textContent = "۰"; }
+  }
+  if (todoEl) {
+    let open = 0;
+    (state.todo?.lists || []).forEach((f) => (f.tasks || []).forEach((t) => { if (!t.done) open += 1; }));
+    todoEl.textContent = toPersianDigits(open);
+  }
   if (typeof updateHeaderMeta === "function") updateHeaderMeta();
 }
+
+(function setupBackupExportImport() {
+  const expBtn = document.getElementById("btnExportJson");
+  const impBtn = document.getElementById("btnImportJson");
+  const impInput = document.getElementById("importJsonInput");
+  const msg = document.getElementById("backupMsg");
+  if (expBtn && !expBtn._bound) {
+    expBtn._bound = true;
+    expBtn.addEventListener("click", () => {
+      try {
+        let installmentsRaw = [];
+        try { installmentsRaw = JSON.parse(localStorage.getItem("installments_v1") || "[]"); } catch (_) {}
+        const payload = {
+          app: "dakhl-o-kharj",
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          data: state,
+          installments_v1: installmentsRaw
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const today = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `dakhl-o-kharj-backup-${today}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (msg) msg.textContent = "✓ فایل پشتیبان دانلود شد";
+      } catch (e) {
+        if (msg) msg.textContent = "خطا در تهیه فایل پشتیبان";
+      }
+    });
+  }
+  if (impBtn && impInput && !impBtn._bound) {
+    impBtn._bound = true;
+    impBtn.addEventListener("click", () => impInput.click());
+    impInput.addEventListener("change", () => {
+      const file = impInput.files && impInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const d = parsed && parsed.data ? parsed.data : parsed;
+          if (!d || (!Array.isArray(d.incomes) && !Array.isArray(d.expenses))) {
+            throw new Error("invalid");
+          }
+          state = {
+            ...state,
+            incomes: Array.isArray(d.incomes) ? d.incomes : state.incomes,
+            expenses: Array.isArray(d.expenses) ? d.expenses : state.expenses,
+            categories: Array.isArray(d.categories) && d.categories.length ? d.categories : state.categories,
+            budget: d.budget || state.budget,
+            todo: d.todo || state.todo,
+            profile: d.profile || state.profile,
+            updatedAt: Date.now()
+          };
+          if (Array.isArray(parsed.installments_v1)) {
+            localStorage.setItem("installments_v1", JSON.stringify(parsed.installments_v1));
+            if (typeof window.refreshInstallments === "function") window.refreshInstallments();
+          }
+          saveState();
+          renderProfileCard();
+          if (msg) msg.textContent = "✓ اطلاعات با موفقیت بازیابی شد";
+        } catch (_) {
+          if (msg) msg.textContent = "فایل پشتیبان معتبر نیست";
+        }
+      };
+      reader.readAsText(file);
+      impInput.value = "";
+    });
+  }
+})();
 
 (function setupProfileCard() {
   migrateLegacyProfile();
@@ -3478,12 +3775,55 @@ const appLockFaceIdBtn = document.getElementById("welcomeLockFaceId");
 const appLockMessage = document.getElementById("welcomeLockMessage");
 const appLockForm = document.getElementById("welcomeLockForm");
 
+async function sha256Hex(text) {
+  if (window.crypto && crypto.subtle) {
+    const buf = new TextEncoder().encode(text);
+    const digest = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  // Fallback FNV-1a mix for non-secure contexts
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+}
+
 const appLockStorage = {
   isEnabled: () => localStorage.getItem("appLockEnabled") === "true",
   setEnabled: (val) => localStorage.setItem("appLockEnabled", val ? "true" : "false"),
   getPin: () => localStorage.getItem("appLockPin") || "1234",
-  setPin: (pin) => localStorage.setItem("appLockPin", pin),
-  isPinSet: () => localStorage.getItem("appLockPinSet") === "true",
+  async setPinSecure(pin) {
+    let salt = localStorage.getItem("appLockPinSalt");
+    if (!salt) {
+      const arr = new Uint8Array(16);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+      else for (let i = 0; i < 16; i++) arr[i] = Math.floor(Math.random() * 256);
+      salt = Array.from(arr).map((b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("appLockPinSalt", salt);
+    }
+    const hash = await sha256Hex(`${salt}:${String(pin)}`);
+    localStorage.setItem("appLockPinHash", hash);
+    localStorage.removeItem("appLockPin");
+  },
+  async checkPinSecure(pin) {
+    const legacy = localStorage.getItem("appLockPin");
+    const hash = localStorage.getItem("appLockPinHash");
+    const salt = localStorage.getItem("appLockPinSalt");
+    if (hash && salt) {
+      const candidate = await sha256Hex(`${salt}:${String(pin)}`);
+      return candidate === hash;
+    }
+    const expected = legacy || "1234";
+    if (String(pin) === expected) {
+      // Transparently migrate legacy plaintext PIN to salted hash
+      await this.setPinSecure(expected);
+      return true;
+    }
+    return false;
+  },
+  isPinSet: () => localStorage.getItem("appLockPinSet") === "true" || !!localStorage.getItem("appLockPinHash"),
   setPinSet: (val) => localStorage.setItem("appLockPinSet", val ? "true" : "false"),
   isUnlocked: () => sessionStorage.getItem("appUnlocked") === "true",
   setUnlocked: (val) => sessionStorage.setItem("appUnlocked", val ? "true" : "false"),
@@ -3578,13 +3918,32 @@ const unlockAndProceed = () => {
   completeWelcomeIntro();
 };
 
-const verifyPin = (pin) => {
-  if (pin === appLockStorage.getPin()) {
+let _pinFailedAttempts = 0;
+let _pinLockedUntil = 0;
+
+const verifyPin = async (pin) => {
+  const now = Date.now();
+  if (_pinLockedUntil > now) {
+    const secs = Math.ceil((_pinLockedUntil - now) / 1000);
+    appLockMessage.textContent = `لطفاً ${toPersianDigits(secs)} ثانیه صبر کنید`;
+    return false;
+  }
+  const ok = await appLockStorage.checkPinSecure(pin);
+  if (ok) {
+    _pinFailedAttempts = 0;
+    _pinLockedUntil = 0;
     unlockAndProceed();
     return true;
   } else {
-    appLockMessage.textContent = "رمز نادرست است";
+    _pinFailedAttempts += 1;
     appLockPinInput.value = "";
+    if (_pinFailedAttempts >= 5) {
+      _pinLockedUntil = Date.now() + 30000;
+      _pinFailedAttempts = 0;
+      appLockMessage.textContent = "تلاش‌های ناموفق زیاد بود؛ ۳۰ ثانیه صبر کنید";
+    } else {
+      appLockMessage.textContent = "رمز نادرست است";
+    }
     return false;
   }
 };
@@ -3640,16 +3999,16 @@ const appLockSetupPin = document.getElementById("appLockSetupPin");
 const appLockSetupSubmit = document.getElementById("appLockSetupSubmit");
 const appLockSetupMessage = document.getElementById("appLockSetupMessage");
 
-appLockSetupSubmit.addEventListener("click", () => {
+appLockSetupSubmit.addEventListener("click", async () => {
   if (!appLockSetupPin.value || appLockSetupPin.value.length < 4) {
-    appLockSetupMessage.textContent = "رمز باید حداقل 4 رقم باشد";
+    appLockSetupMessage.textContent = "رمز باید حداقل ۴ رقم باشد";
     return;
   }
-  appLockStorage.setPin(appLockSetupPin.value);
+  await appLockStorage.setPinSecure(appLockSetupPin.value);
   appLockStorage.setPinSet(true);
   appLockSetupPin.value = "";
   appLockSetupMessage.style.color = "#10B981";
-  appLockSetupMessage.textContent = "✓ رمز با موفقیت تنظیم شد";
+  appLockSetupMessage.textContent = "✓ رمز با امنیت بالا تنظیم شد";
   setTimeout(() => {
     appLockSetupMessage.textContent = "";
     appLockSetupMessage.style.color = "#ef4444";
@@ -3663,16 +4022,17 @@ const appLockCurrentPin = document.getElementById("appLockCurrentPin");
 const appLockNewPin = document.getElementById("appLockNewPin");
 const appLockPinMessage = document.getElementById("appLockPinMessage");
 
-appLockChangePin.addEventListener("click", () => {
-  if (appLockCurrentPin.value !== appLockStorage.getPin()) {
+appLockChangePin.addEventListener("click", async () => {
+  const validOld = await appLockStorage.checkPinSecure(appLockCurrentPin.value);
+  if (!validOld) {
     appLockPinMessage.textContent = "رمز فعلی نادرست است";
     return;
   }
   if (!appLockNewPin.value || appLockNewPin.value.length < 4) {
-    appLockPinMessage.textContent = "رمز جدید باید حداقل 4 رقم باشد";
+    appLockPinMessage.textContent = "رمز جدید باید حداقل ۴ رقم باشد";
     return;
   }
-  appLockStorage.setPin(appLockNewPin.value);
+  await appLockStorage.setPinSecure(appLockNewPin.value);
   appLockCurrentPin.value = "";
   appLockNewPin.value = "";
   appLockPinMessage.style.color = "#10B981";
@@ -3931,6 +4291,7 @@ function renderTodo(opts = {}) {
   const heroEl = document.querySelector(".tk-hero");
   if (heroEl) heroEl.classList.toggle("has-late", late > 0);
   if (typeof updateTodoNavBadge === "function") updateTodoNavBadge();
+  if (typeof renderDashPulse === "function") renderDashPulse();
   const sumEl = document.getElementById("tkSummary");
   if (sumEl) {
     const parts = [];
