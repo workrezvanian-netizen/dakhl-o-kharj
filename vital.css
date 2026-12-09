@@ -36,16 +36,27 @@
   --radius-sm: 12px;
 }
 
-/* ---------- پس‌زمینه (بدون background-attachment:fixed برای اسکرول ۶۰/۱۲۰ فریم موبایل) ---------- */
+/* ---------- پس‌زمینه و ریشه (position: static + background-color صریح تا در PWA نوار سفید پایین نیفتد) ---------- */
 html, body {
-  background:
+  position: static !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  background-color: #F7F3E9 !important;
+  background-image:
     radial-gradient(90% 38% at 100% 0%, var(--vt-bg-top) 0%, transparent 70%),
     radial-gradient(80% 34% at 0% 100%, #F6EBCB 0%, transparent 70%),
     linear-gradient(180deg, #EAF5F1 0%, var(--vt-bg-mid) 45%, var(--vt-bg-bot) 100%) !important;
 }
-body::after { background: var(--vt-bg-bot) !important; z-index: 0 !important; }
-body.viewing-past-month,
-body.viewing-past-month::after { background: #F3EBD9 !important; }
+body::after { display: none !important; }
+body.viewing-past-month {
+  background-color: #F3EBD9 !important;
+  background-image: none !important;
+}
 
 h2 { color: var(--vt-ink); font-weight: 800; letter-spacing: -.2px; }
 
@@ -1447,6 +1458,13 @@ body.viewing-past-month .app-header {
 
 /* ---------- فضای اسکرول پایین برای داک شناور ---------- */
 .app-scroll {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: auto !important;
   padding-top: calc(env(safe-area-inset-top, 0px) + 86px) !important;
   padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px)) !important;
   overflow-anchor: none;
@@ -2248,43 +2266,36 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
    v150 — Nelin Signature Edition (Mobile PWA + Executive UX)
    ========================================================= */
 
-/* ۱) مهندسی بومی PWA (بدون فاصله‌ی پایین در حالت Standalone iOS/Android + بدون زوم خودکار) */
-html, body, .app-scroll {
-  height: 100dvh;
-}
+/* ۱) مهندسی بومی PWA (بدون نوار سفید و فاصله‌ی پایین در حالت Standalone iOS/Android) */
 /* فیکس باگ WebKit در PWA Standalone با viewport-fit=cover + black-translucent:
-   در حالت نصب‌شده 100dvh به اندازه‌ی نوار وضعیت (~59px) کوتاه‌تر محاسبه می‌شود؛
-   تغییر ریشه به 100vh فقط در حالت standalone باعث پر شدن کامل صفحه تا لبه‌ی پایین می‌شود */
+   وقتی html/body استاتیک و 100vh باشند (نه position:fixed و نه 100dvh)،
+   WebKit ارتفاع کل صفحه‌ی فیزیکی را تا لبه‌ی پایین باز می‌کند */
 @media (display-mode: standalone), (display-mode: fullscreen) {
   html, body {
+    position: static !important;
+    inset: auto !important;
     height: 100vh !important;
     min-height: 100vh !important;
-    bottom: auto !important;
-  }
-  .app-scroll {
-    height: 100% !important;
   }
   .dock-wrap {
-    bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 14px)) !important;
+    bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 18px)) !important;
   }
   .dock-scrim {
-    height: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    height: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 html.is-pwa-standalone,
 html.is-pwa-standalone body {
+  position: static !important;
+  inset: auto !important;
   height: 100vh !important;
   min-height: 100vh !important;
-  bottom: auto !important;
-}
-html.is-pwa-standalone .app-scroll {
-  height: 100% !important;
 }
 html.is-pwa-standalone .dock-wrap {
-  bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 14px)) !important;
+  bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 18px)) !important;
 }
 html.is-pwa-standalone .dock-scrim {
-  height: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+  height: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
 }
 #tab-entry input,
 #tab-entry select,
