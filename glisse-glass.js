@@ -915,15 +915,22 @@
       true
     );
 
-    // Keep optics & slot measurements synced on resize / orientation change
-    const ro = new ResizeObserver(() => {
-      if (measureSlots()) {
-        setTab(activeTab, true);
-        refitOptics();
-      }
-    });
+    // Keep optics & slot measurements synced on resize / orientation change (incl. iOS PWA launch expand)
+    let resizeT = 0;
+    const onResize = () => {
+      clearTimeout(resizeT);
+      resizeT = setTimeout(() => {
+        if (measureSlots()) {
+          setTab(activeTab, true);
+          refitOptics();
+        }
+      }, 60);
+    };
+    const ro = new ResizeObserver(onResize);
     ro.observe(nav);
     if (addBtn) ro.observe(addBtn);
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("orientationchange", onResize, { passive: true });
 
     // Initial fit
     requestAnimationFrame(() => {

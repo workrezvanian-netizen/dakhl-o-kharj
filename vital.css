@@ -43,7 +43,7 @@ html, body {
     radial-gradient(80% 34% at 0% 100%, #F6EBCB 0%, transparent 70%),
     linear-gradient(180deg, #EAF5F1 0%, var(--vt-bg-mid) 45%, var(--vt-bg-bot) 100%) !important;
 }
-body::after { background: var(--vt-bg-bot) !important; }
+body::after { background: var(--vt-bg-bot) !important; z-index: 0 !important; }
 body.viewing-past-month,
 body.viewing-past-month::after { background: #F3EBD9 !important; }
 
@@ -2248,9 +2248,43 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
    v150 — Nelin Signature Edition (Mobile PWA + Executive UX)
    ========================================================= */
 
-/* ۱) مهندسی بومی PWA (100dvh + بدون زوم خودکار iOS Safari + تایپوگرافی سیال) */
+/* ۱) مهندسی بومی PWA (بدون فاصله‌ی پایین در حالت Standalone iOS/Android + بدون زوم خودکار) */
 html, body, .app-scroll {
   height: 100dvh;
+}
+/* فیکس باگ WebKit در PWA Standalone با viewport-fit=cover + black-translucent:
+   در حالت نصب‌شده 100dvh به اندازه‌ی نوار وضعیت (~59px) کوتاه‌تر محاسبه می‌شود؛
+   تغییر ریشه به 100vh فقط در حالت standalone باعث پر شدن کامل صفحه تا لبه‌ی پایین می‌شود */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body {
+    height: 100vh !important;
+    min-height: 100vh !important;
+    bottom: auto !important;
+  }
+  .app-scroll {
+    height: 100% !important;
+  }
+  .dock-wrap {
+    bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 14px)) !important;
+  }
+  .dock-scrim {
+    height: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+html.is-pwa-standalone,
+html.is-pwa-standalone body {
+  height: 100vh !important;
+  min-height: 100vh !important;
+  bottom: auto !important;
+}
+html.is-pwa-standalone .app-scroll {
+  height: 100% !important;
+}
+html.is-pwa-standalone .dock-wrap {
+  bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 14px)) !important;
+}
+html.is-pwa-standalone .dock-scrim {
+  height: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
 }
 #tab-entry input,
 #tab-entry select,
