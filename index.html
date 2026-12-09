@@ -4,20 +4,43 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دخل و خرج</title>
-<meta name="theme-color" content="#0D3D3E">
+<meta name="theme-color" content="#EAF5F1">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="دخل و خرج">
 <link rel="icon" href="icons/icon-192.png">
+<style>
+html, body { background-color: #F7F3E9; margin: 0; padding: 0; }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body { position: static !important; height: 100vh !important; min-height: 100vh !important; }
+}
+</style>
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/kamran@v1.0.0/dist/font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/font-face.css" rel="stylesheet" type="text/css">
-<link rel="stylesheet" href="style.css?v=154">
-<link rel="stylesheet" href="vital.css?v=154">
-<script>if(window.navigator.standalone===true||(window.matchMedia&&window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches)){document.documentElement.classList.add("is-pwa-standalone");}</script>
+<link rel="stylesheet" href="style.css?v=155">
+<link rel="stylesheet" href="vital.css?v=155">
+<script>
+(function(){
+  var isPwa = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+  if (isPwa) {
+    document.documentElement.classList.add("is-pwa-standalone");
+    // iOS standalone cold-start viewport-fit recalculation nudge
+    if (window.navigator.standalone === true) {
+      var m = document.querySelector('meta[name="viewport"]');
+      if (m) {
+        var orig = m.getAttribute("content") || "";
+        if (orig.indexOf("viewport-fit=cover") !== -1) {
+          m.setAttribute("content", orig.replace("viewport-fit=cover", "viewport-fit=auto"));
+          requestAnimationFrame(function () { m.setAttribute("content", orig); });
+        }
+      }
+    }
+  }
+})();
+</script>
 </head>
 <body>
 
@@ -1044,10 +1067,10 @@
 </div>
 <!-- ═══════════════ END ONBOARDING ═══════════════ -->
 
-<script src="glisse-glass.js?v=154"></script>
-<script src="script.js?v=154"></script>
-<script src="vital.js?v=154"></script>
-<script src="installments.js?v=154"></script>
-<script src="three-scene.js?v=154"></script>
+<script src="glisse-glass.js?v=155"></script>
+<script src="script.js?v=155"></script>
+<script src="vital.js?v=155"></script>
+<script src="installments.js?v=155"></script>
+<script src="three-scene.js?v=155"></script>
 </body>
 </html>

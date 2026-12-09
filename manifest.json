@@ -9,7 +9,7 @@
   "display_override": ["standalone"],
   "orientation": "portrait",
   "background_color": "#F7F3E9",
-  "theme_color": "#0D3D3E",
+  "theme_color": "#EAF5F1",
   "lang": "fa",
   "dir": "rtl",
   "categories": ["finance", "productivity"],

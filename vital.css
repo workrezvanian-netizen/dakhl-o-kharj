@@ -2276,6 +2276,8 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     inset: auto !important;
     height: 100vh !important;
     min-height: 100vh !important;
+    overflow: visible !important;
+    overflow-x: hidden !important;
   }
   .dock-wrap {
     bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 18px)) !important;
@@ -2290,6 +2292,8 @@ html.is-pwa-standalone body {
   inset: auto !important;
   height: 100vh !important;
   min-height: 100vh !important;
+  overflow: visible !important;
+  overflow-x: hidden !important;
 }
 html.is-pwa-standalone .dock-wrap {
   bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 18px)) !important;
