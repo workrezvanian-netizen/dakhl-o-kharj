@@ -268,7 +268,8 @@
   }
 
   function encodeLensMaps(shape, opts) {
-    const density = Math.min(window.devicePixelRatio || 1, 2);
+    const isTouch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    const density = isTouch ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     const key = [
       shape.width,
       shape.height,

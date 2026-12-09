@@ -15,7 +15,7 @@
   --vt-bg-top: #DDF0EA;
   --vt-bg-mid: #F1F6F1;
   --vt-bg-bot: #F7F3E9;
-  --vt-card: rgba(255,255,255,.78);
+  --vt-card: rgba(255,255,255,.88);
   --vt-card-solid: #FFFFFF;
   --vt-line: rgba(255,255,255,.95);
   --vt-shadow: 0 1px 2px rgba(10,79,78,.05), 0 10px 28px rgba(10,79,78,.08);
@@ -36,12 +36,12 @@
   --radius-sm: 12px;
 }
 
-/* ---------- پس‌زمینه ---------- */
+/* ---------- پس‌زمینه (بدون background-attachment:fixed برای اسکرول ۶۰/۱۲۰ فریم موبایل) ---------- */
 html, body {
   background:
     radial-gradient(90% 38% at 100% 0%, var(--vt-bg-top) 0%, transparent 70%),
     radial-gradient(80% 34% at 0% 100%, #F6EBCB 0%, transparent 70%),
-    linear-gradient(180deg, #EAF5F1 0%, var(--vt-bg-mid) 45%, var(--vt-bg-bot) 100%) fixed !important;
+    linear-gradient(180deg, #EAF5F1 0%, var(--vt-bg-mid) 45%, var(--vt-bg-bot) 100%) !important;
 }
 body::after { background: var(--vt-bg-bot) !important; }
 body.viewing-past-month,
@@ -49,10 +49,12 @@ body.viewing-past-month::after { background: #F3EBD9 !important; }
 
 h2 { color: var(--vt-ink); font-weight: 800; letter-spacing: -.2px; }
 
-/* ---------- هدر شناور شیشه‌ای (Floating Liquid-Glass Top Bar — هم‌زبان با داک پایین) ---------- */
+/* ---------- هدر شناور ثابت بیرون از جریان اسکرول (بدون پرش و reflow هنگام اسکرول) ---------- */
 .app-header {
-  position: sticky !important;
+  position: fixed !important;
   top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
   z-index: 22 !important;
   padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 8px !important;
   background: linear-gradient(
@@ -64,7 +66,9 @@ h2 { color: var(--vt-ink); font-weight: 800; letter-spacing: -.2px; }
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
-  transition: padding .34s var(--vt-ease) !important;
+  pointer-events: none !important;
+  contain: layout style !important;
+  transition: padding .28s var(--vt-ease) !important;
 }
 body.viewing-past-month .app-header {
   background: linear-gradient(
@@ -83,12 +87,13 @@ body.viewing-past-month .app-header {
   min-height: 68px !important;
   padding: 8px 10px 8px 10px !important;
   border-radius: 26px !important;
+  pointer-events: auto !important;
   background:
     radial-gradient(85% 130% at 100% 0%, rgba(45, 198, 185, .34) 0%, transparent 56%),
     radial-gradient(70% 110% at 0% 100%, rgba(243, 215, 122, .24) 0%, transparent 60%),
     linear-gradient(135deg, #0D3D3E 0%, #0E5655 52%, #082B2D 100%) !important;
-  backdrop-filter: blur(22px) saturate(1.6) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.6) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, .18) !important;
   box-shadow:
     0 14px 32px rgba(8, 43, 45, .26),
@@ -97,11 +102,11 @@ body.viewing-past-month .app-header {
   animation: none !important;
   overflow: hidden !important;
   transition:
-    min-height .34s var(--vt-ease),
-    padding .34s var(--vt-ease),
-    border-radius .34s var(--vt-ease),
-    background .3s ease,
-    box-shadow .3s ease !important;
+    min-height .28s var(--vt-ease),
+    padding .28s var(--vt-ease),
+    border-radius .28s var(--vt-ease),
+    background .25s ease,
+    box-shadow .25s ease !important;
 }
 .header-inner::after {
   content: "" !important;
@@ -365,8 +370,8 @@ body.viewing-past-month .app-header {
   box-shadow: var(--vt-shadow) !important;
   padding: 6px !important;
   margin: 6px 0 14px !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 .month-nav-btn {
   background: #fff !important;
@@ -398,7 +403,7 @@ body.viewing-past-month .app-header {
     radial-gradient(60% 70% at 0% 100%, rgba(243,215,122,.22) 0%, transparent 65%),
     linear-gradient(150deg, #1AA39A 0%, #0E7A76 50%, #0A4F4E 100%) !important;
   box-shadow: 0 20px 40px rgba(10,85,82,.34), 0 4px 10px rgba(10,85,82,.16), inset 0 1px 0 rgba(255,255,255,.3) !important;
-  contain: none !important;
+  contain: layout style paint !important;
 }
 .balance-hero-card::before { display: none !important; }
 .balance-hero-card::after {
@@ -414,9 +419,9 @@ body.viewing-past-month .app-header {
 .balance-hero-wallet {
   width: 46px !important; height: 46px !important;
   border-radius: 16px !important;
-  background: rgba(255,255,255,.18) !important;
+  background: rgba(255,255,255,.19) !important;
   border: 1px solid rgba(255,255,255,.28) !important;
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
 .balance-hero-wallet svg, .balance-hero-card.negative .balance-hero-wallet svg { color: #fff !important; width: 24px !important; height: 24px !important; filter: none !important; }
 .balance-hero-center { align-items: flex-start !important; padding: 0 12px !important; }
@@ -436,9 +441,9 @@ body.viewing-past-month .app-header {
 .vt-stat {
   display: flex; align-items: center; gap: 7px;
   padding: 9px 9px; border-radius: 18px;
-  background: rgba(255,255,255,.15);
+  background: rgba(255,255,255,.16);
   border: 1px solid rgba(255,255,255,.22);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   min-width: 0;
 }
 .vt-stat-ico { width: 28px; height: 28px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; background: rgba(255,255,255,.2); }
@@ -456,8 +461,8 @@ body.viewing-past-month .app-header {
   background: var(--vt-card) !important;
   border: 1px solid var(--vt-line) !important;
   box-shadow: var(--vt-shadow) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 .mini-stat-badge { border-radius: 13px !important; }
 .mini-stat-value { color: var(--vt-ink) !important; font-weight: 900 !important; }
@@ -472,8 +477,9 @@ body.viewing-past-month .app-header {
   gap: 8px !important;
   box-shadow: var(--vt-shadow) !important;
   transition: transform .3s var(--vt-spring), box-shadow .25s ease !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  contain: layout style paint;
 }
 .quick-cat-card::before { display: none !important; }
 .quick-cat-card:hover { filter: none !important; }
@@ -495,6 +501,9 @@ body.viewing-past-month .app-header {
   border: 1px solid var(--vt-line) !important;
   border-radius: 28px !important;
   box-shadow: var(--vt-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  contain: layout style paint;
 }
 .week-cal-head h2 { font-size: 17px; font-weight: 900; }
 .week-cal-expand { background: #fff !important; box-shadow: 0 2px 8px rgba(10,79,78,.1) !important; border: none !important; border-radius: 14px !important; }
@@ -1437,7 +1446,18 @@ body.viewing-past-month .app-header {
 .tk-empty { background: var(--vt-card) !important; border-color: #C8DDD6 !important; border-radius: 28px !important; }
 
 /* ---------- فضای اسکرول پایین برای داک شناور ---------- */
-.app-scroll { padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px)) !important; }
+.app-scroll {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 86px) !important;
+  padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow-anchor: none;
+}
+body.header-compact-tab .app-scroll {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 68px) !important;
+}
+.settings-card, .settings-group, .cal-app {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 
 /* ---------- دکمه‌های شناور قدیمی (جایگزین‌شده با دکمه‌ی + هوشمند نوار پایین) ---------- */
 #fab, #piFab, .fab-installments, .fab-todo {
@@ -2160,8 +2180,8 @@ body.sheet-open .dock-wrap {
 @keyframes vtRise { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(.98); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 @keyframes vtPop  { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.88); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 
-/* نبض آرام روی کارت اصلی */
-.balance-hero-card::after { animation: vtDrift 9s ease-in-out infinite alternate; }
+/* کارت اصلی بدون انیمیشن پیوسته برای اسکرول کاملاً روان در موبایل */
+.balance-hero-card::after { animation: none !important; }
 
 button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
@@ -2318,8 +2338,9 @@ html, body, .app-scroll {
   border: 1px solid var(--vt-line);
   background: var(--vt-card);
   box-shadow: var(--vt-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  contain: layout style paint;
   font-family: inherit;
   text-align: right;
   cursor: pointer;
@@ -2431,8 +2452,9 @@ html, body, .app-scroll {
   background: var(--vt-card);
   border: 1px solid var(--vt-line);
   box-shadow: var(--vt-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  contain: layout style paint;
 }
 .dash-recent-head {
   display: flex;

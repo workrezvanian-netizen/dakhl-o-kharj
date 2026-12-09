@@ -795,9 +795,10 @@ function switchTab(tab, opts = {}) {
   // Settings accordions always start closed, whether we're leaving or entering the tab
   document.querySelectorAll("#tab-settings .settings-group").forEach((d) => { d.open = false; });
 
+  _currentTabId = tab;
+  document.body.classList.toggle("header-compact-tab", tab !== "dashboard");
   const headerEl = document.querySelector(".app-header");
   if (headerEl) {
-    // Toggle compact state via JS-driven transform
     setHeaderCompact(tab !== "dashboard");
   }
 
@@ -3511,7 +3512,7 @@ async function initSync() {
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=146").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=152").catch(() => {});
   });
 }
 
@@ -3734,36 +3735,28 @@ function renderProfileCard() {
   });
 })();
 
-// ---------- Header scroll collapse ----------
+// ---------- Header scroll collapse (zero-jump fixed header + hysteresis) ----------
 const appScroll = document.getElementById("appScroll");
 const appHeader = document.querySelector(".app-header");
-let lastScrollTop = 0;
-let headerCollapseTimer = null;
+var _currentTabId = "dashboard";
+var _headerCompact = false;
 
-// JS-driven header-inner transform (avoids CSS specificity issues)
 function setHeaderCompact(compact) {
-  const inner = appHeader?.querySelector(".header-inner");
-  if (!inner) return;
-  if (compact) {
-    appHeader.classList.add("is-compact");
-  } else {
-    appHeader.classList.remove("is-compact");
-  }
+  const next = !!compact;
+  if (!appHeader || next === _headerCompact) return;
+  _headerCompact = next;
+  appHeader.classList.toggle("is-compact", next);
 }
 
 if (appScroll) {
   appScroll.addEventListener("scroll", () => {
-    const activeTab = document.querySelector(".nav-btn.active")?.dataset.tab || "dashboard";
-    if (activeTab !== "dashboard") return;
-    const scrollTop = appScroll.scrollTop;
-    clearTimeout(headerCollapseTimer);
-    
-    if (scrollTop > 12) {
+    if (_currentTabId !== "dashboard") return;
+    const y = appScroll.scrollTop;
+    if (!_headerCompact && y > 36) {
       setHeaderCompact(true);
-    } else {
+    } else if (_headerCompact && y < 10) {
       setHeaderCompact(false);
     }
-    lastScrollTop = scrollTop;
   }, { passive: true });
 }
 
