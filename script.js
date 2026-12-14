@@ -442,6 +442,16 @@ function isStandalone() {
   );
 }
 
+function setThemeColor(hex) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  meta.setAttribute("content", hex);
+  requestAnimationFrame(() => {
+    meta.setAttribute("content", hex + "fe");
+    requestAnimationFrame(() => meta.setAttribute("content", hex));
+  });
+}
+
 function completeWelcomeIntro() {
   const overlay = document.getElementById("welcomeScreen");
   const DURATION = 650;
@@ -453,6 +463,9 @@ function completeWelcomeIntro() {
     lockArea.style.transition = "opacity .3s ease";
     lockArea.style.opacity = "0";
   }
+
+  document.documentElement.classList.remove("welcome-active");
+  setThemeColor("#EAF5F1");
 
   flipMove(document.getElementById("welcomeWatermark"), document.getElementById("headerWatermark"), DURATION);
   flipMove(document.getElementById("welcomeIconImg"), document.getElementById("headerBrandBadge"), DURATION);
@@ -486,6 +499,8 @@ function showWelcomeLockForm() {
 function initWelcomeScreen() {
   const overlay = document.getElementById("welcomeScreen");
   if (!overlay) return;
+  document.documentElement.classList.add("welcome-active");
+  setThemeColor("#0A4F4E");
   overlay.style.display = "";
   overlay.style.opacity = "";
   document.getElementById("welcomeBg").style.opacity = "";
@@ -3512,7 +3527,7 @@ async function initSync() {
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=155").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=156").catch(() => {});
   });
 }
 

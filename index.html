@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" class="welcome-active">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دخل و خرج</title>
-<meta name="theme-color" content="#EAF5F1">
+<meta name="theme-color" content="#0A4F4E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,6 +13,10 @@
 <link rel="icon" href="icons/icon-192.png">
 <style>
 html, body { background-color: #F7F3E9; margin: 0; padding: 0; }
+html.welcome-active, html.welcome-active body {
+  background-color: #0E7A76 !important;
+  background-image: linear-gradient(160deg, #0A4F4E 0%, #0E7A76 100%) !important;
+}
 @media (display-mode: standalone), (display-mode: fullscreen) {
   html, body { position: static !important; height: 100vh !important; min-height: 100vh !important; }
 }
@@ -20,14 +24,14 @@ html, body { background-color: #F7F3E9; margin: 0; padding: 0; }
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/kamran@v1.0.0/dist/font-face.css" rel="stylesheet" type="text/css">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/font-face.css" rel="stylesheet" type="text/css">
-<link rel="stylesheet" href="style.css?v=155">
-<link rel="stylesheet" href="vital.css?v=155">
+<link rel="stylesheet" href="style.css?v=156">
+<link rel="stylesheet" href="vital.css?v=156">
 <script>
 (function(){
   var isPwa = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
   if (isPwa) {
     document.documentElement.classList.add("is-pwa-standalone");
-    // iOS standalone cold-start viewport-fit recalculation nudge
+    // iOS standalone cold-start viewport-fit recalculation nudge (safe under dark welcome-active canvas)
     if (window.navigator.standalone === true) {
       var m = document.querySelector('meta[name="viewport"]');
       if (m) {
@@ -266,8 +270,8 @@ html, body { background-color: #F7F3E9; margin: 0; padding: 0; }
         <button type="submit" class="btn btn-expense amount-submit-btn">افزودن خرج</button>
       </div>
       <div class="quick-amt-chips" data-amt-target="expenseAmount">
-        <button type="button" class="quick-amt-chip" data-add="50000">+۵۰ هزار</button>
-        <button type="button" class="quick-amt-chip" data-add="100000">+۱۰۰ هزار</button>
+        <button type="button" class="quick-amt-chip" data-add="150000">+۱۵۰ هزار</button>
+        <button type="button" class="quick-amt-chip" data-add="300000">+۳۰۰ هزار</button>
         <button type="button" class="quick-amt-chip" data-add="500000">+۵۰۰ هزار</button>
         <button type="button" class="quick-amt-chip" data-add="1000000">+۱ میلیون</button>
       </div>
@@ -1067,10 +1071,10 @@ html, body { background-color: #F7F3E9; margin: 0; padding: 0; }
 </div>
 <!-- ═══════════════ END ONBOARDING ═══════════════ -->
 
-<script src="glisse-glass.js?v=155"></script>
-<script src="script.js?v=155"></script>
-<script src="vital.js?v=155"></script>
-<script src="installments.js?v=155"></script>
-<script src="three-scene.js?v=155"></script>
+<script src="glisse-glass.js?v=156"></script>
+<script src="script.js?v=156"></script>
+<script src="vital.js?v=156"></script>
+<script src="installments.js?v=156"></script>
+<script src="three-scene.js?v=156"></script>
 </body>
 </html>
