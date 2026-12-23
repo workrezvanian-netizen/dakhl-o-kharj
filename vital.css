@@ -210,19 +210,6 @@ body.viewing-past-month .app-header {
   text-shadow: 0 1px 2px rgba(0, 0, 0, .18);
   transition: font-size .3s var(--vt-ease) !important;
 }
-.brand-live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #F7E199, #D9AF3B);
-  box-shadow: 0 0 0 3px rgba(243, 215, 122, .22);
-  flex-shrink: 0;
-  transition: background .25s ease, box-shadow .25s ease;
-}
-.brand-live-dot.is-synced {
-  background: linear-gradient(135deg, #7FF5E6, #2DD4BF);
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, .28);
-}
 .header-sub {
   font-size: 11px;
   font-weight: 700;

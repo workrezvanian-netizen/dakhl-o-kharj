@@ -855,16 +855,12 @@ function updateHeaderMeta() {
   if (sub) {
     try {
       const now = new Date();
-      const h = now.getHours();
-      const greet = h < 12 ? "صبح بخیر" : h < 16 ? "ظهر بخیر" : h < 20 ? "عصر بخیر" : "شب بخیر";
       const days = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
       const j = toJalaali(now.getFullYear(), now.getMonth() + 1, now.getDate());
       const dateStr = `${days[now.getDay()]} ${toPersianDigits(j.jd)} ${JALALI_MONTHS[j.jm - 1]}`;
-      sub.textContent = `${greet} · ${dateStr}`;
+      sub.textContent = dateStr;
     } catch (_) {}
   }
-  const liveDot = document.getElementById("headerLiveDot");
-  if (liveDot) liveDot.classList.toggle("is-synced", !!(state && state.syncCode));
   const btn = document.getElementById("dashSettingsBtn");
   const av = document.getElementById("headerAvatarImg");
   if (btn && av) {
@@ -3527,7 +3523,7 @@ async function initSync() {
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=156").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=157").catch(() => {});
   });
 }
 
