@@ -893,8 +893,13 @@ function openAddSheet() {
   setCustomHourVisible(false);
   document.getElementById("formError").hidden = true;
   resetDueDayPicker();
-  sheetOverlay.hidden = false;
-  document.body.classList.add("sheet-open");
+  if (window.BottomSheet) {
+    window.BottomSheet.open(sheetOverlay);
+  } else {
+    sheetOverlay.hidden = false;
+    sheetOverlay.classList.add("is-open");
+    document.body.classList.add("sheet-open");
+  }
 }
 
 function openEditSheet(item) {
@@ -922,15 +927,25 @@ function openEditSheet(item) {
   setCustomHourVisible(item.reminder_hour !== undefined && item.reminder_hour !== 9);
 
   document.getElementById("formError").hidden = true;
-  sheetOverlay.hidden = false;
-  document.body.classList.add("sheet-open");
+  if (window.BottomSheet) {
+    window.BottomSheet.open(sheetOverlay);
+  } else {
+    sheetOverlay.hidden = false;
+    sheetOverlay.classList.add("is-open");
+    document.body.classList.add("sheet-open");
+  }
 }
 
 function closeSheet() {
-  sheetOverlay.hidden = true;
-  document.body.classList.remove("sheet-open");
   editingId = null;
   toggleDueDayPicker(false);
+  if (window.BottomSheet) {
+    window.BottomSheet.close(sheetOverlay);
+  } else {
+    sheetOverlay.classList.remove("is-open");
+    sheetOverlay.hidden = true;
+    document.body.classList.remove("sheet-open");
+  }
 }
 
 document.getElementById("fab").addEventListener("click", openAddSheet);
@@ -940,6 +955,9 @@ document.getElementById("cancelBtn").addEventListener("click", closeSheet);
 sheetOverlay.addEventListener("click", (e) => {
   if (e.target === sheetOverlay) closeSheet();
 });
+if (window.BottomSheet) {
+  window.BottomSheet.enableDrag(sheetOverlay, closeSheet);
+}
 
 function setType(type) {
   currentType = type;

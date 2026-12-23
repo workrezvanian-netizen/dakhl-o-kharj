@@ -21,11 +21,11 @@ html.welcome-active, html.welcome-active body {
   html, body { position: static !important; height: 100vh !important; min-height: 100vh !important; }
 }
 </style>
-<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css">
-<link href="https://cdn.jsdelivr.net/gh/rastikerdar/kamran@v1.0.0/dist/font-face.css" rel="stylesheet" type="text/css">
-<link href="https://cdn.jsdelivr.net/gh/rastikerdar/samim-font@v4.0.5/dist/font-face.css" rel="stylesheet" type="text/css">
-<link rel="stylesheet" href="style.css?v=157">
-<link rel="stylesheet" href="vital.css?v=157">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css"></noscript>
+<link rel="stylesheet" href="style.css?v=159">
+<link rel="stylesheet" href="vital.css?v=159">
 <script>
 (function(){
   var isPwa = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
@@ -212,85 +212,91 @@ html.welcome-active, html.welcome-active body {
   <!-- ENTRY (income + expense merged) -->
   <section id="tab-entry" class="tab">
 
-    <div class="entry-mode-toggle" id="entryModeToggle">
-      <button type="button" class="entry-mode-btn selected" data-mode="expense">مخارج</button>
-      <button type="button" class="entry-mode-btn" data-mode="income">درآمد</button>
+    <div id="entryFormHost">
+      <div id="entryFormBundle" class="entry-form-bundle">
+        <div class="entry-mode-toggle" id="entryModeToggle">
+          <button type="button" class="entry-mode-btn selected" data-mode="expense">مخارج</button>
+          <button type="button" class="entry-mode-btn" data-mode="income">درآمد</button>
+        </div>
+
+        <form id="incomeForm" class="entry-form" data-mode-panel="income" style="display:none">
+          <h2>ثبت درآمد جدید</h2>
+          <div class="amount-row">
+            <label class="amount-field amount-field-with-shortcut">
+              <input type="text" id="incomeAmount" inputmode="numeric" placeholder="مبلغ (تومان)" required>
+              <button type="button" class="amount-inline-shortcut" data-target="incomeAmount">۰۰۰</button>
+            </label>
+            <button type="submit" class="btn btn-income amount-submit-btn">افزودن درآمد</button>
+          </div>
+          <div class="quick-amt-chips" data-amt-target="incomeAmount">
+            <button type="button" class="quick-amt-chip" data-add="500000">+۵۰۰ هزار</button>
+            <button type="button" class="quick-amt-chip" data-add="1000000">+۱ میلیون</button>
+            <button type="button" class="quick-amt-chip" data-add="5000000">+۵ میلیون</button>
+            <button type="button" class="quick-amt-chip" data-add="10000000">+۱۰ میلیون</button>
+          </div>
+          <label>منبع درآمد
+            <select id="incomeSource">
+              <option value="حقوق">حقوق</option>
+              <option value="پاداش">پاداش</option>
+              <option value="فروش">فروش</option>
+              <option value="هدیه">هدیه</option>
+              <option value="سایر">سایر</option>
+            </select>
+          </label>
+          <label>تاریخ</label>
+          <div class="date-quick-picker" id="incomeDateQuick">
+            <button type="button" class="date-quick-btn selected" data-value="today">امروز</button>
+            <button type="button" class="date-quick-btn" data-value="yesterday">دیروز</button>
+            <button type="button" class="date-quick-btn" data-value="custom">تاریخ دلخواه</button>
+          </div>
+          <div class="jalali-date-picker" id="incomeCustomDate" style="display:none;">
+            <select id="incomeDay"></select>
+            <select id="incomeMonth"></select>
+            <select id="incomeYear"></select>
+          </div>
+          <label class="entry-note-field">یادداشت (اختیاری)
+            <input type="text" id="incomeNote" placeholder="توضیح کوتاه">
+          </label>
+        </form>
+
+        <form id="expenseForm" class="entry-form" data-mode-panel="expense">
+          <h2>ثبت خرج جدید</h2>
+          <div class="amount-row">
+            <label class="amount-field amount-field-with-shortcut">
+              <input type="text" id="expenseAmount" inputmode="numeric" placeholder="مبلغ (تومان)" required>
+              <button type="button" class="amount-inline-shortcut" data-target="expenseAmount">۰۰۰</button>
+            </label>
+            <button type="submit" class="btn btn-expense amount-submit-btn">افزودن خرج</button>
+          </div>
+          <div class="quick-amt-chips" data-amt-target="expenseAmount">
+            <button type="button" class="quick-amt-chip" data-add="150000">+۱۵۰ هزار</button>
+            <button type="button" class="quick-amt-chip" data-add="300000">+۳۰۰ هزار</button>
+            <button type="button" class="quick-amt-chip" data-add="500000">+۵۰۰ هزار</button>
+            <button type="button" class="quick-amt-chip" data-add="1000000">+۱ میلیون</button>
+          </div>
+          <label class="tag-label-icon"><span class="icon-mask" data-icon="tag" style="width:13px;height:13px;color:#E8791A;margin-left:4px;vertical-align:-2px;"></span>برچسب</label>
+          <div class="category-picker" id="expenseCategoryPicker"></div>
+          <label>تاریخ</label>
+          <div class="date-quick-picker" id="expenseDateQuick">
+            <button type="button" class="date-quick-btn selected" data-value="today">امروز</button>
+            <button type="button" class="date-quick-btn" data-value="yesterday">دیروز</button>
+            <button type="button" class="date-quick-btn" data-value="custom">تاریخ دلخواه</button>
+          </div>
+          <div class="jalali-date-picker" id="expenseCustomDate" style="display:none;">
+            <select id="expenseDay"></select>
+            <select id="expenseMonth"></select>
+            <select id="expenseYear"></select>
+          </div>
+          <label class="entry-note-field">یادداشت (اختیاری)
+            <input type="text" id="expenseNote" placeholder="توضیح کوتاه">
+          </label>
+        </form>
+      </div>
     </div>
 
-    <form id="incomeForm" class="entry-form" data-mode-panel="income" style="display:none">
-      <h2>ثبت درآمد جدید</h2>
-      <div class="amount-row">
-        <label class="amount-field amount-field-with-shortcut">
-          <input type="text" id="incomeAmount" inputmode="numeric" placeholder="مبلغ (تومان)" required>
-          <button type="button" class="amount-inline-shortcut" data-target="incomeAmount">۰۰۰</button>
-        </label>
-        <button type="submit" class="btn btn-income amount-submit-btn">افزودن درآمد</button>
-      </div>
-      <div class="quick-amt-chips" data-amt-target="incomeAmount">
-        <button type="button" class="quick-amt-chip" data-add="500000">+۵۰۰ هزار</button>
-        <button type="button" class="quick-amt-chip" data-add="1000000">+۱ میلیون</button>
-        <button type="button" class="quick-amt-chip" data-add="5000000">+۵ میلیون</button>
-        <button type="button" class="quick-amt-chip" data-add="10000000">+۱۰ میلیون</button>
-      </div>
-      <label>منبع درآمد
-        <select id="incomeSource">
-          <option value="حقوق">حقوق</option>
-          <option value="پاداش">پاداش</option>
-          <option value="فروش">فروش</option>
-          <option value="هدیه">هدیه</option>
-          <option value="سایر">سایر</option>
-        </select>
-      </label>
-      <label>تاریخ</label>
-      <div class="date-quick-picker" id="incomeDateQuick">
-        <button type="button" class="date-quick-btn selected" data-value="today">امروز</button>
-        <button type="button" class="date-quick-btn" data-value="yesterday">دیروز</button>
-        <button type="button" class="date-quick-btn" data-value="custom">تاریخ دلخواه</button>
-      </div>
-      <div class="jalali-date-picker" id="incomeCustomDate" style="display:none;">
-        <select id="incomeDay"></select>
-        <select id="incomeMonth"></select>
-        <select id="incomeYear"></select>
-      </div>
-      <label class="entry-note-field">یادداشت (اختیاری)
-        <input type="text" id="incomeNote" placeholder="توضیح کوتاه">
-      </label>
-    </form>
     <div class="section-heading" data-mode-panel="income" style="display:none"><h2>لیست درآمدها</h2></div>
     <div id="incomeList" class="entry-list" data-mode-panel="income" style="display:none"></div>
 
-    <form id="expenseForm" class="entry-form" data-mode-panel="expense">
-      <h2>ثبت خرج جدید</h2>
-      <div class="amount-row">
-        <label class="amount-field amount-field-with-shortcut">
-          <input type="text" id="expenseAmount" inputmode="numeric" placeholder="مبلغ (تومان)" required>
-          <button type="button" class="amount-inline-shortcut" data-target="expenseAmount">۰۰۰</button>
-        </label>
-        <button type="submit" class="btn btn-expense amount-submit-btn">افزودن خرج</button>
-      </div>
-      <div class="quick-amt-chips" data-amt-target="expenseAmount">
-        <button type="button" class="quick-amt-chip" data-add="150000">+۱۵۰ هزار</button>
-        <button type="button" class="quick-amt-chip" data-add="300000">+۳۰۰ هزار</button>
-        <button type="button" class="quick-amt-chip" data-add="500000">+۵۰۰ هزار</button>
-        <button type="button" class="quick-amt-chip" data-add="1000000">+۱ میلیون</button>
-      </div>
-      <label class="tag-label-icon"><span class="icon-mask" data-icon="tag" style="width:13px;height:13px;color:#E8791A;margin-left:4px;vertical-align:-2px;"></span>برچسب</label>
-      <div class="category-picker" id="expenseCategoryPicker"></div>
-      <label>تاریخ</label>
-      <div class="date-quick-picker" id="expenseDateQuick">
-        <button type="button" class="date-quick-btn selected" data-value="today">امروز</button>
-        <button type="button" class="date-quick-btn" data-value="yesterday">دیروز</button>
-        <button type="button" class="date-quick-btn" data-value="custom">تاریخ دلخواه</button>
-      </div>
-      <div class="jalali-date-picker" id="expenseCustomDate" style="display:none;">
-        <select id="expenseDay"></select>
-        <select id="expenseMonth"></select>
-        <select id="expenseYear"></select>
-      </div>
-      <label class="entry-note-field">یادداشت (اختیاری)
-        <input type="text" id="expenseNote" placeholder="توضیح کوتاه">
-      </label>
-    </form>
     <div class="section-heading" data-mode-panel="expense">
       <h2 id="expenseListTitle">لیست مخارج</h2>
       <button type="button" id="expenseListFilterClear" class="filter-clear-btn" style="display:none">نمایش همه ✕</button>
@@ -662,6 +668,18 @@ html.welcome-active, html.welcome-active body {
 
 
 
+</div>
+
+<!-- باتم شیت ثبت تراکنش (دکمه‌ی + در داشبورد، آنالیز و تنظیمات) -->
+<div id="entrySheetOverlay" class="sheet-overlay" hidden>
+  <div class="sheet entry-sheet" role="dialog" aria-modal="true" aria-labelledby="entrySheetTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="entry-sheet-head">
+      <h2 id="entrySheetTitle">ثبت خرج جدید</h2>
+      <button type="button" id="entrySheetCloseBtn" class="entry-sheet-close" aria-label="بستن">✕</button>
+    </div>
+    <div id="entrySheetBody" class="entry-sheet-body"></div>
+  </div>
 </div>
 
 <!-- شیت افزودن/ویرایش قسط (اقساط) -->
@@ -1070,10 +1088,9 @@ html.welcome-active, html.welcome-active body {
 </div>
 <!-- ═══════════════ END ONBOARDING ═══════════════ -->
 
-<script src="glisse-glass.js?v=157"></script>
-<script src="script.js?v=157"></script>
-<script src="vital.js?v=157"></script>
-<script src="installments.js?v=157"></script>
-<script src="three-scene.js?v=157"></script>
+<script src="glisse-glass.js?v=159"></script>
+<script src="script.js?v=159"></script>
+<script src="vital.js?v=159"></script>
+<script src="installments.js?v=159"></script>
 </body>
 </html>

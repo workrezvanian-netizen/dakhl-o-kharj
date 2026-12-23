@@ -1,21 +1,14 @@
-const CACHE_NAME = "dakhl-o-kharj-v157";
+const CACHE_NAME = "dakhl-o-kharj-v159";
+const ASSETS_CACHE = "dakhl-o-kharj-assets-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css",
-  "./style.css?v=157",
-  "./vital.css",
-  "./vital.css?v=157",
-  "./glisse-glass.js",
-  "./glisse-glass.js?v=157",
-  "./vital.js",
-  "./vital.js?v=157",
-  "./script.js",
-  "./script.js?v=157",
-  "./installments.js",
-  "./installments.js?v=157",
-  "./three-scene.js",
-  "./three-scene.js?v=157",
+  "./style.css?v=159",
+  "./vital.css?v=159",
+  "./glisse-glass.js?v=159",
+  "./vital.js?v=159",
+  "./script.js?v=159",
+  "./installments.js?v=159",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -33,61 +26,99 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== ASSETS_CACHE)
+          .map((k) => caches.delete(k))
+      )
     )
   );
   self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
+  // Never cache dynamic API / AI / sync requests
   if (
     url.pathname.startsWith("/data") ||
     url.pathname.startsWith("/analyze") ||
     url.hostname.includes("workers.dev") ||
-    url.hostname.includes("jsdelivr.net") ||
-    url.hostname.includes("cdn.") ||
-    url.hostname.includes("openrouter.ai")
+    url.hostname.includes("openrouter.ai") ||
+    url.hostname.includes("llm7.io")
   ) {
     return;
   }
 
-  const isAppShell =
-    url.pathname.endsWith(".css") ||
-    url.pathname.endsWith(".js") ||
-    url.pathname.endsWith(".html") ||
-    url.pathname.endsWith("/") ||
-    url.pathname.includes("sw.js");
-
-  if (isAppShell && event.request.method === "GET") {
+  // Persistent Cache-First for CDN fonts (Vazirmatn) & Lucide SVG icons
+  if (url.hostname.includes("jsdelivr.net")) {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
+      caches.open(ASSETS_CACHE).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((response) => {
+            if (response && (response.status === 200 || response.type === "opaque")) {
+              cache.put(event.request, response.clone());
+            }
+            return response;
+          });
         })
-        .catch(() => caches.match(event.request))
+      )
     );
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && event.request.method === "GET") {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+  // Only handle same-origin requests below
+  if (url.origin !== self.location.origin) return;
+
+  // Always check network for sw.js itself so updates install reliably
+  if (url.pathname.endsWith("/sw.js")) return;
+
+  // HTML navigations: Stale-While-Revalidate for instant cold open + background update
+  const isHtml =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith(".html");
+
+  if (isHtml) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          const networkPromise = fetch(event.request)
+            .then((response) => {
+              if (response && response.status === 200) {
+                cache.put(event.request, response.clone());
+              }
+              return response;
+            })
+            .catch(() => cached);
+          if (cached) {
+            event.waitUntil(networkPromise);
+            return cached;
           }
-          return response;
+          return networkPromise;
         })
-        .catch(() => cached);
-    })
+      )
+    );
+    return;
+  }
+
+  // Versioned CSS/JS (?v=...) & static media: Cache-First for ~2ms load
+  event.respondWith(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request)
+          .then((response) => {
+            if (response && response.status === 200) {
+              cache.put(event.request, response.clone());
+            }
+            return response;
+          })
+          .catch(() => cached);
+      })
+    )
   );
 });
 

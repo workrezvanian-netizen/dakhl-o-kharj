@@ -452,15 +452,20 @@ function setThemeColor(hex) {
   });
 }
 
+let _welcomeDone = false;
+let _welcomeTimer = null;
 function completeWelcomeIntro() {
+  if (_welcomeDone) return;
+  _welcomeDone = true;
+  clearTimeout(_welcomeTimer);
   const overlay = document.getElementById("welcomeScreen");
-  const DURATION = 650;
+  const DURATION = 520;
   const greeting = document.getElementById("welcomeGreeting");
-  greeting.style.transition = "opacity .3s ease";
+  greeting.style.transition = "opacity .25s ease";
   greeting.style.opacity = "0";
   const lockArea = document.getElementById("welcomeLockArea");
   if (lockArea && lockArea.style.display !== "none") {
-    lockArea.style.transition = "opacity .3s ease";
+    lockArea.style.transition = "opacity .25s ease";
     lockArea.style.opacity = "0";
   }
 
@@ -477,7 +482,7 @@ function completeWelcomeIntro() {
     if (!isStandalone()) {
       document.getElementById("installGuide").hidden = false;
     }
-  }, DURATION + 50);
+  }, DURATION + 40);
 }
 
 function showWelcomeLockForm() {
@@ -499,6 +504,8 @@ function showWelcomeLockForm() {
 function initWelcomeScreen() {
   const overlay = document.getElementById("welcomeScreen");
   if (!overlay) return;
+  _welcomeDone = false;
+  clearTimeout(_welcomeTimer);
   document.documentElement.classList.add("welcome-active");
   setThemeColor("#0A4F4E");
   overlay.style.display = "";
@@ -514,13 +521,19 @@ function initWelcomeScreen() {
   document.getElementById("welcomeLockArea").style.display = "none";
   document.getElementById("welcomeLockArea").style.opacity = "";
 
-  setTimeout(() => {
+  overlay.onclick = () => {
+    if (!appLockStorage.isEnabled() || appLockStorage.isUnlocked()) {
+      completeWelcomeIntro();
+    }
+  };
+
+  _welcomeTimer = setTimeout(() => {
     if (appLockStorage.isEnabled() && !appLockStorage.isUnlocked()) {
       showWelcomeLockForm();
     } else {
       completeWelcomeIntro();
     }
-  }, 2000);
+  }, 750);
 }
 initWelcomeScreen();
 
@@ -537,6 +550,194 @@ document.querySelectorAll('#tab-settings .settings-group').forEach((details) => 
     });
   });
 });
+
+// ---------- Unified Native Bottom Sheet Controller ----------
+window.BottomSheet = (function () {
+  function syncBodySheetOpen() {
+    const anyOpen = document.querySelector(".sheet-overlay.is-open, .sheet-overlay.show");
+    document.body.classList.toggle("sheet-open", !!anyOpen);
+  }
+
+  function open(overlay) {
+    if (!overlay) return;
+    clearTimeout(overlay._bsTimer);
+    const sheet = overlay.querySelector(".sheet");
+    if (sheet) {
+      sheet.style.removeProperty("transform");
+      sheet.scrollTop = 0;
+    }
+    overlay.style.removeProperty("opacity");
+    overlay.classList.remove("is-closing", "is-dragging");
+    overlay.hidden = false;
+    document.body.classList.add("sheet-open");
+    // Force initial translate3d(0, 104%, 0) frame so slide-up transition always plays
+    void overlay.offsetHeight;
+    overlay.classList.add("is-open", "show");
+  }
+
+  function close(overlay, opts) {
+    if (!overlay || overlay.hidden) {
+      if (opts && opts.onAfterClose) opts.onAfterClose();
+      return;
+    }
+    clearTimeout(overlay._bsTimer);
+    const sheet = overlay.querySelector(".sheet");
+    if (sheet) sheet.style.removeProperty("transform");
+    overlay.style.removeProperty("opacity");
+    overlay.classList.remove("is-open", "show", "is-dragging");
+
+    const finish = () => {
+      overlay.classList.remove("is-closing");
+      overlay.hidden = true;
+      syncBodySheetOpen();
+      if (opts && opts.onAfterClose) opts.onAfterClose();
+    };
+
+    if (opts && opts.immediate) {
+      finish();
+      return;
+    }
+    overlay.classList.add("is-closing");
+    syncBodySheetOpen();
+    overlay._bsTimer = setTimeout(finish, 250);
+  }
+
+  function enableDrag(overlay, closeFn) {
+    if (!overlay || overlay._bsDragBound) return;
+    overlay._bsDragBound = true;
+    overlay._bsCloseFn = closeFn;
+    const sheet = overlay.querySelector(".sheet");
+    if (!sheet) return;
+
+    let startY = 0;
+    let startX = 0;
+    let startTime = 0;
+    let currentDy = 0;
+    let active = false;
+    let tracking = false;
+    let fromHandle = false;
+
+    sheet.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      const target = e.target;
+      fromHandle = !!target.closest(".sheet-handle, .entry-sheet-head");
+      if (!fromHandle && target.closest("input, textarea, select, [contenteditable]")) return;
+      if (!fromHandle && sheet.scrollTop > 2) return;
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      startTime = Date.now();
+      currentDy = 0;
+      tracking = true;
+      active = false;
+    }, { passive: true });
+
+    sheet.addEventListener("touchmove", (e) => {
+      if (!tracking || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      const dx = e.touches[0].clientX - startX;
+      if (!active) {
+        if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+        if (!fromHandle && (dy <= 0 || Math.abs(dx) > Math.abs(dy) || sheet.scrollTop > 2)) {
+          tracking = false;
+          return;
+        }
+        active = true;
+        overlay.classList.add("is-dragging");
+      }
+      e.preventDefault();
+      currentDy = dy > 0 ? dy : dy * 0.14;
+      sheet.style.setProperty("transform", `translate3d(0, ${currentDy.toFixed(1)}px, 0)`, "important");
+      if (currentDy > 0) {
+        const alpha = Math.max(0.18, 1 - currentDy / 360);
+        overlay.style.setProperty("opacity", alpha.toFixed(3), "important");
+      }
+    }, { passive: false });
+
+    const endDrag = () => {
+      if (!tracking) return;
+      tracking = false;
+      if (!active) return;
+      active = false;
+      overlay.classList.remove("is-dragging");
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const velocity = currentDy / elapsed;
+      if (currentDy > 85 || (currentDy > 28 && velocity > 0.52)) {
+        try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+        closeFn();
+      } else {
+        sheet.style.removeProperty("transform");
+        overlay.style.removeProperty("opacity");
+      }
+    };
+
+    sheet.addEventListener("touchend", endDrag, { passive: true });
+    sheet.addEventListener("touchcancel", endDrag, { passive: true });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const opens = document.querySelectorAll(".sheet-overlay.is-open, .sheet-overlay.show");
+    if (!opens.length) return;
+    const top = opens[opens.length - 1];
+    if (typeof top._bsCloseFn === "function") top._bsCloseFn();
+    else close(top);
+  });
+
+  return { open, close, enableDrag };
+})();
+
+// ---------- Entry Bottom Sheet (for + button on Dashboard / Analysis / Settings) ----------
+function restoreEntryFormToTab() {
+  const host = document.getElementById("entryFormHost");
+  const bundle = document.getElementById("entryFormBundle");
+  if (host && bundle && bundle.parentElement !== host) {
+    host.appendChild(bundle);
+  }
+}
+
+function isEntrySheetOpen() {
+  const ov = document.getElementById("entrySheetOverlay");
+  return !!(ov && !ov.hidden && (ov.classList.contains("is-open") || ov.classList.contains("show")));
+}
+
+function openEntrySheet(mode = "expense") {
+  const ov = document.getElementById("entrySheetOverlay");
+  const body = document.getElementById("entrySheetBody");
+  const bundle = document.getElementById("entryFormBundle");
+  if (!ov || !body || !bundle) {
+    switchTab("entry");
+    setEntryMode(mode);
+    return;
+  }
+  if (bundle.parentElement !== body) {
+    body.appendChild(bundle);
+  }
+  setEntryMode(mode);
+  window.BottomSheet.open(ov);
+}
+
+function closeEntrySheet(immediate = false) {
+  const ov = document.getElementById("entrySheetOverlay");
+  if (!ov) return;
+  window.BottomSheet.close(ov, {
+    immediate,
+    onAfterClose: () => {
+      if (ov.hidden) restoreEntryFormToTab();
+    }
+  });
+}
+
+(function initEntrySheetBindings() {
+  const ov = document.getElementById("entrySheetOverlay");
+  const closeBtn = document.getElementById("entrySheetCloseBtn");
+  if (closeBtn) closeBtn.addEventListener("click", () => closeEntrySheet());
+  if (ov) {
+    ov.addEventListener("click", (e) => {
+      if (e.target === ov) closeEntrySheet();
+    });
+    window.BottomSheet.enableDrag(ov, () => closeEntrySheet());
+  }
+})();
 
 // ---------- Tabs ----------
 let _lastNonEntryTab = "dashboard";
@@ -574,6 +775,10 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
         if (piFab) piFab.click();
         return;
       }
+      // Dashboard, Analysis, Settings → باز شدن فرم ثبت تراکنش به صورت Bottom Sheet
+      try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+      openEntrySheet("expense");
+      return;
     }
     switchTab(target);
   });
@@ -734,6 +939,10 @@ function setupMeniscusNavDrag() {
 
 const _tabOrder = ["dashboard", "analysis", "installments", "todo", "entry", "settings"];
 function switchTab(tab, opts = {}) {
+  if (tab === "entry") {
+    closeEntrySheet(true);
+    restoreEntryFormToTab();
+  }
   const prevTab = document.querySelector(".tab.active");
   const prevTabId = prevTab ? prevTab.id.replace("tab-", "") : null;
   const prevIdx = prevTabId ? _tabOrder.indexOf(prevTabId) : -1;
@@ -958,6 +1167,10 @@ function setEntryMode(mode) {
   document.querySelectorAll('[data-mode-panel="expense"]').forEach((el) => {
     el.style.display = mode === "expense" ? "" : "none";
   });
+  const sheetTitle = document.getElementById("entrySheetTitle");
+  if (sheetTitle) {
+    sheetTitle.textContent = mode === "income" ? "ثبت درآمد جدید" : "ثبت خرج جدید";
+  }
 }
 
 // ---------- Haptic + sound feedback when a transaction is added ----------
@@ -971,7 +1184,7 @@ function getAudioCtx() {
 }
 
 const coinAudio = new Audio("sounds/coin.mp3");
-coinAudio.preload = "auto";
+coinAudio.preload = "none";
 
 // Decode the sound effect into an AudioBuffer once up front so playback via
 // Web Audio has near-zero latency. HTMLAudioElement + cloneNode() has to
@@ -1017,9 +1230,7 @@ function trimLeadingSilence(buffer, ctx, thresholdDb = -45) {
     return buffer;
   }
 }
-// Kick off loading/decoding immediately so the buffer is ready before the
-// user's first tap (a click/tap elsewhere will also resume the AudioContext).
-loadCoinAudioBuffer();
+// Lazily decode audio on first user tap so cold-start rendering isn't delayed.
 document.addEventListener("pointerdown", () => loadCoinAudioBuffer(), { once: true, passive: true });
 
 // Simulates a coin hitting a hard surface and bouncing to a stop — used only
@@ -1136,6 +1347,7 @@ document.getElementById("incomeForm").addEventListener("submit", (e) => {
   resetDateQuickPicker("income");
   saveState();
   dismissKeyboard();
+  if (isEntrySheetOpen()) closeEntrySheet();
 });
 
 // ---------- Expense form ----------
@@ -1159,6 +1371,7 @@ document.getElementById("expenseForm").addEventListener("submit", (e) => {
   resetDateQuickPicker("expense");
   saveState();
   dismissKeyboard();
+  if (isEntrySheetOpen()) closeEntrySheet();
 });
 
 // ---------- Installment payment → add expense under "اقساط" category ----------
@@ -1611,6 +1824,7 @@ function calDayJumpToEntry(mode) {
   const iso = document.getElementById("calDaySheetOverlay").dataset.iso;
   if (!iso) return;
   closeCalDaySheet();
+  closeCalMonthPopup();
   switchTab("entry");
   setEntryMode(mode);
   dateQuickMode[mode] = "custom";
@@ -1644,10 +1858,12 @@ document.getElementById("calTodayBtn").addEventListener("click", () => {
 function openCalMonthPopup() {
   viewedMonth = todayJalali();
   applyViewedMonthState();
+  document.body.classList.add("cal-month-open");
   const ov = document.getElementById("calMonthOverlay");
   ov.classList.add("cal-visible");
 }
 function closeCalMonthPopup() {
+  document.body.classList.remove("cal-month-open");
   const ov = document.getElementById("calMonthOverlay");
   ov.classList.remove("cal-visible");
 }
@@ -3523,7 +3739,7 @@ async function initSync() {
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=157").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=159", { updateViaCache: "none" }).catch(() => {});
   });
 }
 
@@ -4380,15 +4596,23 @@ function piHideToast() {
 
 // ---------- شیت‌ها ----------
 function piShowSheet(sheet) {
-  sheet.hidden = false;
-  document.body.classList.add("sheet-open");
-  requestAnimationFrame(() => sheet.classList.add("show"));
+  if (window.BottomSheet) {
+    window.BottomSheet.open(sheet);
+  } else {
+    sheet.hidden = false;
+    document.body.classList.add("sheet-open");
+    requestAnimationFrame(() => sheet.classList.add("show"));
+  }
 }
 function piHideSheet(sheet) {
   if (!sheet || sheet.hidden) return;
-  sheet.classList.remove("show");
-  document.body.classList.remove("sheet-open");
-  setTimeout(() => { sheet.hidden = true; }, 200);
+  if (window.BottomSheet) {
+    window.BottomSheet.close(sheet);
+  } else {
+    sheet.classList.remove("show");
+    document.body.classList.remove("sheet-open");
+    setTimeout(() => { sheet.hidden = true; }, 200);
+  }
 }
 
 function piSyncPrioBtns() {
@@ -4645,6 +4869,7 @@ function setupTodoUI() {
   const sheet = document.getElementById("piTaskSheet");
   if (sheet) {
     sheet.addEventListener("click", (e) => { if (e.target === sheet) piCloseSheet(); });
+    if (window.BottomSheet) window.BottomSheet.enableDrag(sheet, piCloseSheet);
     document.getElementById("piTaskCancel").addEventListener("click", (e) => { e.preventDefault(); piCloseSheet(); });
     document.getElementById("piTaskSave").addEventListener("click", piSaveTask);
     document.getElementById("piTaskTitle").addEventListener("keydown", (e) => { if (e.key === "Enter") piSaveTask(e); });
@@ -4689,6 +4914,7 @@ function setupTodoUI() {
   const fSheet = document.getElementById("piFolderSheet");
   if (fSheet) {
     fSheet.addEventListener("click", (e) => { if (e.target === fSheet) piHideSheet(fSheet); });
+    if (window.BottomSheet) window.BottomSheet.enableDrag(fSheet, () => piHideSheet(fSheet));
     document.getElementById("piFolderCancel").addEventListener("click", (e) => { e.preventDefault(); piHideSheet(fSheet); });
     document.getElementById("piFolderSave").addEventListener("click", piSaveFolder);
     document.getElementById("piFolderName").addEventListener("keydown", (e) => { if (e.key === "Enter") piSaveFolder(e); });

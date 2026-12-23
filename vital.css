@@ -82,6 +82,7 @@ html.welcome-active body {
   z-index: 0 !important;
   pointer-events: none !important;
   background: linear-gradient(160deg, #0A4F4E 0%, #0E7A76 100%) !important;
+  transition: opacity .52s ease !important;
 }
 .welcome-content {
   z-index: 1 !important;
@@ -534,6 +535,116 @@ body.viewing-past-month .app-header {
 }
 .week-cal-head h2 { font-size: 17px; font-weight: 900; }
 .week-cal-expand { background: #fff !important; box-shadow: 0 2px 8px rgba(10,79,78,.1) !important; border: none !important; border-radius: 14px !important; }
+.week-cal-strip {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: clamp(3px, 1.3vw, 6px) !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+.week-cal-cell {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  aspect-ratio: auto !important;
+  height: clamp(50px, 13.5vw, 60px) !important;
+  padding: 3px 1px !important;
+  gap: 1px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+body.cal-month-open #appScroll {
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+.cal-month-overlay {
+  padding: max(12px, env(safe-area-inset-top, 12px)) clamp(8px, 2.6vw, 16px) max(12px, env(safe-area-inset-bottom, 12px)) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: none !important;
+}
+.cal-app-popup {
+  width: 100% !important;
+  max-width: min(420px, calc(100vw - 16px)) !important;
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 12px) + env(safe-area-inset-bottom, 12px))) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  padding: clamp(10px, 2dvh, 16px) clamp(8px, 2.6vw, 14px) clamp(10px, 2dvh, 16px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  touch-action: manipulation !important;
+}
+.cal-app-popup .cal-head {
+  padding: 0 2px clamp(8px, 1.6dvh, 14px) !important;
+  gap: clamp(4px, 1.5vw, 8px) !important;
+  flex-shrink: 0 !important;
+  min-width: 0 !important;
+}
+.cal-app-popup .cal-head-title {
+  font-size: clamp(14.5px, 4.2vw, 17px) !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.cal-app-popup .cal-nav-btn {
+  width: clamp(28px, 8vw, 34px) !important;
+  height: clamp(28px, 8vw, 34px) !important;
+}
+.cal-app-popup .cal-weekdays {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: clamp(3px, 1.2vw, 6px) !important;
+  padding: 0 0 clamp(6px, 1.2dvh, 10px) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+.cal-app-popup .cal-grid {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: clamp(3px, 1.2vw, 6px) !important;
+  padding: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.cal-app-popup .cal-cell {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  aspect-ratio: auto !important;
+  height: clamp(32px, min(11.4vw, 8.8dvh), 52px) !important;
+  padding: 2px 1px !important;
+  gap: 1px !important;
+  border-radius: clamp(10px, 2.8vw, 14px) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.cal-day-num {
+  font-size: clamp(11px, 3.2vw, 13px) !important;
+  line-height: 1.15 !important;
+}
+.cal-day-amt {
+  font-size: clamp(7.5px, 2.1vw, 9.5px) !important;
+  line-height: 1.1 !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  letter-spacing: -0.25px !important;
+  padding: 0 1px !important;
+  box-sizing: border-box !important;
+}
+.cal-app-popup .cal-legend {
+  padding: clamp(10px, 1.8dvh, 16px) 0 0 !important;
+  gap: clamp(6px, 2vw, 10px) !important;
+  flex-shrink: 0 !important;
+}
+.cal-day-sheet-overlay {
+  z-index: 10010 !important;
+}
 
 /* ---------- ثبت تراکنش ---------- */
 .entry-mode-toggle {
@@ -1874,16 +1985,156 @@ body.sheet-open .dock-wrap {
   .an-cat-drawer-inner { animation: none !important; }
 }
 
-/* ---------- شیت‌ها ---------- */
-.sheet-overlay { background: rgba(10,40,40,.38) !important; backdrop-filter: blur(10px) saturate(1.3) !important; -webkit-backdrop-filter: blur(10px) saturate(1.3) !important; }
-#sheetOverlay .sheet, .sheet-overlay .sheet {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F1F7F4 100%) !important;
-  border-radius: 32px !important;
-  box-shadow: 0 30px 60px rgba(10,50,50,.3), inset 0 1px 0 #fff !important;
-  animation: vtSheetIn .5s var(--vt-spring) both !important;
+/* ---------- باتم شیت یکپارچه (همه‌ی صفحات هنگام لمس دکمه‌ی +) ---------- */
+#sheetOverlay.sheet-overlay,
+.sheet-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 90 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 0 0 0 !important;
+  box-sizing: border-box !important;
+  background: rgba(8, 28, 28, 0.46) !important;
+  backdrop-filter: blur(10px) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.25) !important;
+  opacity: 0;
+  transition: opacity .28s var(--vt-ease) !important;
+  overscroll-behavior: none !important;
 }
-@keyframes vtSheetIn { from { opacity: 0; transform: translateY(40px) scale(.94); } to { opacity: 1; transform: none; } }
-.sheet-handle { background: #CFE1DB !important; width: 44px !important; border-radius: 4px; }
+#sheetOverlay.sheet-overlay[hidden],
+.sheet-overlay[hidden] {
+  display: none !important;
+}
+#sheetOverlay.sheet-overlay.is-open,
+#sheetOverlay.sheet-overlay.show,
+.sheet-overlay.is-open,
+.sheet-overlay.show {
+  opacity: 1 !important;
+}
+#sheetOverlay.sheet-overlay.is-closing,
+.sheet-overlay.is-closing {
+  opacity: 0 !important;
+  transition: opacity .22s ease !important;
+}
+#sheetOverlay .sheet,
+.sheet-overlay .sheet {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  max-height: min(88dvh, calc(100dvh - max(24px, env(safe-area-inset-top, 20px)))) !important;
+  margin: 0 auto !important;
+  border-radius: 30px 30px 0 0 !important;
+  padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7F5 100%) !important;
+  box-shadow:
+    0 -18px 48px rgba(8, 38, 38, .24),
+    0 -2px 10px rgba(8, 38, 38, .08),
+    inset 0 1px 0 rgba(255, 255, 255, .96) !important;
+  animation: none !important;
+  transform: translate3d(0, 104%, 0) !important;
+  transition: transform .38s cubic-bezier(.22, 1, .36, 1) !important;
+  will-change: transform;
+}
+#sheetOverlay.is-open .sheet,
+#sheetOverlay.show .sheet,
+.sheet-overlay.is-open .sheet,
+.sheet-overlay.show .sheet {
+  transform: translate3d(0, 0, 0) !important;
+}
+#sheetOverlay.is-closing .sheet,
+.sheet-overlay.is-closing .sheet {
+  transform: translate3d(0, 104%, 0) !important;
+  transition: transform .24s cubic-bezier(.4, 0, 1, 1) !important;
+}
+#sheetOverlay.is-dragging .sheet,
+.sheet-overlay.is-dragging .sheet {
+  transition: none !important;
+}
+#sheetOverlay .sheet-handle,
+.sheet-overlay .sheet-handle {
+  position: relative;
+  width: 44px !important;
+  height: 5px !important;
+  background: #C6DBD4 !important;
+  border-radius: 999px !important;
+  margin: 2px auto 14px !important;
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+.sheet-overlay .sheet-handle::before {
+  content: "";
+  position: absolute;
+  inset: -12px -48px;
+}
+
+/* باتم شیت ثبت تراکنش (دکمه‌ی + روی داشبورد، آنالیز و تنظیمات) */
+.entry-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  touch-action: none;
+}
+.entry-sheet-head h2 {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  color: var(--vt-ink) !important;
+}
+.entry-sheet-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(10, 79, 78, .12);
+  background: rgba(10, 79, 78, .06);
+  color: var(--vt-ink);
+  font-size: 15px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform .16s ease, background .16s ease;
+}
+.entry-sheet-close:active {
+  transform: scale(.9);
+  background: rgba(10, 79, 78, .14);
+}
+.entry-sheet-body .entry-mode-toggle {
+  margin-bottom: 12px !important;
+  background: rgba(10, 79, 78, .06) !important;
+  box-shadow: none !important;
+}
+.entry-sheet-body .entry-form {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.entry-sheet-body .entry-form > h2 {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sheetOverlay.sheet-overlay,
+  .sheet-overlay,
+  #sheetOverlay .sheet,
+  .sheet-overlay .sheet {
+    transition-duration: 0.01ms !important;
+  }
+}
 
 /* ---------- پیام کوتاه (Toast) ---------- */
 .toast {
@@ -2319,6 +2570,8 @@ html.is-pwa-standalone .dock-scrim {
 }
 #tab-entry input,
 #tab-entry select,
+#entrySheetOverlay input,
+#entrySheetOverlay select,
 #tab-settings input,
 #tab-settings select,
 #tkQuickInput,
