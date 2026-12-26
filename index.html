@@ -24,8 +24,8 @@ html.welcome-active, html.welcome-active body {
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css"></noscript>
-<link rel="stylesheet" href="style.css?v=159">
-<link rel="stylesheet" href="vital.css?v=159">
+<link rel="stylesheet" href="style.css?v=160">
+<link rel="stylesheet" href="vital.css?v=160">
 <script>
 (function(){
   var isPwa = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
@@ -161,6 +161,7 @@ html.welcome-active, html.welcome-active body {
     </div>
 
     <div class="dash-pulse-strip" id="dashPulseStrip" aria-label="وضعیت لحظه‌ای اقساط و کارها"></div>
+    <div id="smsInboxCard" class="sms-inbox-card" hidden aria-label="تراکنش‌های پیامکی در انتظار دسته‌بندی"></div>
 
     <div class="section-heading">
       <h2>مخارج</h2>
@@ -620,6 +621,56 @@ html.welcome-active, html.welcome-active body {
         </div>
         <button id="btnSyncNow" class="btn btn-neutral full">همگام‌سازی الان</button>
         <p id="syncMsg" class="sync-msg"></p>
+      </div>
+    </details>
+
+    <details class="settings-group" name="settingsAccordion" id="shortcutsSettingsGroup">
+      <summary class="settings-group-title"><span class="icon-mask" data-icon="zap" style="width:15px;height:15px;color:var(--green-deep);margin-left:6px;vertical-align:-3px;"></span>شورتکات آیفون و پیامک بانک</summary>
+      <div class="settings-card">
+        <h2>ثبت سریع و خودکار از آیفون</h2>
+        <div id="scNoSyncWarn" class="sc-warn" hidden>
+          برای اتصال شورتکات آیفون به حساب خودت، اول کد همگام‌سازی ۶ رقمی بساز:
+          <button type="button" id="scQuickGenCodeBtn" class="btn btn-income full" style="margin-top:8px;">ساخت کد همگام‌سازی الان</button>
+        </div>
+
+        <div class="sc-block">
+          <h3>۱) شورتکات ثبت سریع (دستی — ۴ اکشن)</h3>
+          <p class="hint">لینک آماده (شامل کد همگام‌سازی خودت) را کپی کن و در اپ Shortcuts بساز:</p>
+          <div class="sc-code-row">
+            <span class="sc-url" id="scQuickUrlDisplay">https://dakhl-o-kharj.work-rezvanian.workers.dev/quick-add</span>
+            <button type="button" class="sc-copy-btn" data-copy-target="scQuickUrlDisplay">کپی لینک</button>
+          </div>
+          <ol class="sc-steps">
+            <li><code>Ask for Input</code> ← نوع <code>Number</code> · متن: «مبلغ به تومان»</li>
+            <li><code>List</code> ← گزینه‌ها: خوراک، حمل‌ونقل، خرید، قبض‌ها، تفریح، درمان، اقساط، سایر</li>
+            <li><code>Choose from List</code> ← از لیست بالا</li>
+            <li><code>Get Contents of URL</code> ← لینک کپی‌شده · متد <code>POST</code> · نوع <code>JSON</code> · فقط ۲ فیلد: <code>amount</code> ← <code>Provided Input</code> و <code>category</code> ← <code>Chosen Item</code></li>
+          </ol>
+          <a href="shortcuts://create-shortcut" class="btn btn-ghost full" style="margin-top:8px;text-align:center;text-decoration:none;display:block;">باز کردن ساخت شورتکات در آیفون</a>
+        </div>
+
+        <div class="sc-block">
+          <h3>۲) اتوماسیون پیامک بانک (فقط ۱ اکشن!)</h3>
+          <p class="hint">با رسیدن پیامک بانک، مبلغ ریال خودکار به تومان تبدیل و ثبت می‌شود و در داشبورد با یک لمس گروهش را انتخاب می‌کنی:</p>
+          <div class="sc-code-row">
+            <span class="sc-url" id="scSmsUrlDisplay">https://dakhl-o-kharj.work-rezvanian.workers.dev/sms-add</span>
+            <button type="button" class="sc-copy-btn" data-copy-target="scSmsUrlDisplay">کپی لینک</button>
+          </div>
+          <ol class="sc-steps">
+            <li>در <b>Shortcuts → تب Automation → `+` → Message</b> برو.</li>
+            <li><b>Sender</b> خالی · در <b>Message Contains</b> بنویس: <code>مانده</code> · حالت: <b>Run Immediately</b></li>
+            <li>فقط یک اکشن <code>Get Contents of URL</code> اضافه کن ← لینک بالا · متد <code>POST</code> · بخش <b>Request Body</b> روی <code>File</code> ← <code>Shortcut Input</code></li>
+          </ol>
+        </div>
+
+        <div class="sc-block">
+          <h3>۳) تست و ثبت مستقیم پیامک بانک</h3>
+          <p class="hint">متن یک پیامک بانک را اینجا پیست کن تا همین‌جا تبدیل ریال به تومان و ثبتش را ببینی:</p>
+          <textarea id="scSmsTestInput" class="sc-sms-input" placeholder="پايانه فروش: 1,500,000-&#10;حساب:48004&#10;مانده:198,506,776&#10;1005 - 18:29"></textarea>
+          <div id="scSmsTestPreview" class="sc-sms-preview" hidden></div>
+          <button type="button" id="scSmsTestAddBtn" class="btn btn-income full" style="margin-top:8px;" disabled>ثبت این پیامک در دخل و خرج</button>
+        </div>
+        <p id="scMsg" class="sync-msg"></p>
       </div>
     </details>
 <details class="settings-group" name="settingsAccordion">
@@ -1088,9 +1139,9 @@ html.welcome-active, html.welcome-active body {
 </div>
 <!-- ═══════════════ END ONBOARDING ═══════════════ -->
 
-<script src="glisse-glass.js?v=159"></script>
-<script src="script.js?v=159"></script>
-<script src="vital.js?v=159"></script>
-<script src="installments.js?v=159"></script>
+<script src="glisse-glass.js?v=160"></script>
+<script src="script.js?v=160"></script>
+<script src="vital.js?v=160"></script>
+<script src="installments.js?v=160"></script>
 </body>
 </html>

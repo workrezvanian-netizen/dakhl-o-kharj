@@ -1,14 +1,14 @@
-const CACHE_NAME = "dakhl-o-kharj-v159";
+const CACHE_NAME = "dakhl-o-kharj-v160";
 const ASSETS_CACHE = "dakhl-o-kharj-assets-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=159",
-  "./vital.css?v=159",
-  "./glisse-glass.js?v=159",
-  "./vital.js?v=159",
-  "./script.js?v=159",
-  "./installments.js?v=159",
+  "./style.css?v=160",
+  "./vital.css?v=160",
+  "./glisse-glass.js?v=160",
+  "./vital.js?v=160",
+  "./script.js?v=160",
+  "./installments.js?v=160",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -40,10 +40,13 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Never cache dynamic API / AI / sync requests
+  // Never cache dynamic API / AI / sync / shortcut requests
   if (
     url.pathname.startsWith("/data") ||
     url.pathname.startsWith("/analyze") ||
+    url.pathname.startsWith("/quick-add") ||
+    url.pathname.startsWith("/sms-add") ||
+    url.pathname.startsWith("/categories") ||
     url.hostname.includes("workers.dev") ||
     url.hostname.includes("openrouter.ai") ||
     url.hostname.includes("llm7.io")

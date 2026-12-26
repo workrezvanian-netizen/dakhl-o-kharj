@@ -1410,12 +1410,22 @@ document.getElementById("categoryForm").addEventListener("submit", (e) => {
   saveState();
 });
 
+function trackDeletedExternalId(id) {
+  if (!id) return;
+  const s = String(id);
+  if (!s.startsWith("sms_") && !s.startsWith("sc_")) return;
+  if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+  if (!state.deletedIds.includes(s)) state.deletedIds.push(s);
+  if (state.deletedIds.length > 60) state.deletedIds = state.deletedIds.slice(-60);
+}
 function deleteIncome(id) {
+  trackDeletedExternalId(id);
   state.incomes = state.incomes.filter((x) => x.id !== id);
   saveState();
   refreshCalDaySheetIfOpen();
 }
 function deleteExpense(id) {
+  trackDeletedExternalId(id);
   state.expenses = state.expenses.filter((x) => x.id !== id);
   saveState();
   refreshCalDaySheetIfOpen();
@@ -2036,6 +2046,7 @@ function renderDashboard() {
   }).join("");
 
   renderDashPulse();
+  if (typeof renderSmsInbox === "function") renderSmsInbox();
   renderDashRecent(incomes, expenses);
 }
 
@@ -3632,6 +3643,7 @@ function refreshSyncUI() {
     label.textContent = "محلی";
     codeDisplay.textContent = "—";
   }
+  if (typeof refreshShortcutsSettingsUI === "function") refreshShortcutsSettingsUI();
 }
 
 document.getElementById("syncStatusBtn").addEventListener("click", () => switchTab("settings"));
@@ -3705,11 +3717,17 @@ function scheduleSync() {
 async function pushToServer() {
   if (!state.syncCode || CONFIG.WORKER_URL.includes("YOUR-SUBDOMAIN")) return;
   try {
-    await fetch(`${CONFIG.WORKER_URL}/data?code=${state.syncCode}`, {
+    const res = await fetch(`${CONFIG.WORKER_URL}/data?code=${state.syncCode}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(state)
     });
+    if (res.ok) {
+      const json = await res.json().catch(() => null);
+      if (json && json.merged) {
+        await pullIfNewer(true);
+      }
+    }
   } catch (e) { setSyncMsg("همگام‌سازی ناموفق بود، دوباره امتحان کن", true); }
 }
 
@@ -3726,20 +3744,43 @@ async function pullFromServer(code) {
   }
 }
 
-async function initSync() {
-  if (state.syncCode) {
+let _lastPullTs = 0;
+let _pullInFlight = false;
+async function pullIfNewer(force = false) {
+  if (!state.syncCode || _pullInFlight) return;
+  const now = Date.now();
+  if (!force && now - _lastPullTs < 5000) return;
+  _pullInFlight = true;
+  _lastPullTs = now;
+  try {
+    const prevCount = (state.expenses || []).length + (state.incomes || []).length;
     const remote = await pullFromServer(state.syncCode);
-    if (remote && remote.updatedAt > state.updatedAt) {
+    if (remote && (force || (remote.updatedAt || 0) > (state.updatedAt || 0))) {
       state = { ...remote, syncCode: state.syncCode };
       saveState({ sync: false });
+      const newCount = (state.expenses || []).length + (state.incomes || []).length;
+      if (newCount > prevCount && typeof showToast === "function") {
+        showToast("تراکنش جدید همگام‌سازی شد");
+      }
     }
+  } finally {
+    _pullInFlight = false;
   }
 }
+
+async function initSync() {
+  await pullIfNewer(false);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") pullIfNewer(false);
+});
+window.addEventListener("focus", () => pullIfNewer(false));
 
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=159", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=160", { updateViaCache: "none" }).catch(() => {});
   });
 }
 
@@ -4319,14 +4360,341 @@ renderAll();
 refreshSyncUI();
 initSync();
 
-// Handle app-shortcut deep links (long-press app icon → "ثبت خرج جدید" / "ثبت درآمد جدید")
+// ---------- پارسر هوشمند پیامک بانک‌های ایران + صندوق دسته‌بندی سریع ----------
+function normalizeFaText(str) {
+  return String(str || "")
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[\u064A\u0649]/g, "ی")
+    .replace(/\u0643/g, "ک")
+    .replace(/[−–—]/g, "-")
+    .replace(/\u200c/g, " ")
+    .replace(/\r/g, "");
+}
+
+function parseIranianBankSmsClient(rawText) {
+  const norm = normalizeFaText(rawText).trim();
+  if (!norm) return { ok: false, reason: "empty" };
+  const hasBalance = /(?:مانده|موجودی|بالانس)/.test(norm);
+  const isOtp = /(?:رمز\s*پویا|رمز\s*دوم|رمز\s*یکبار|کد\s*تایید|کد\s*تأیید|کد\s*ورود|کد\s*فعالسازی|محرمانه|\botp\b|verification\s*code)/i.test(norm);
+  if (isOtp && !hasBalance) return { ok: false, reason: "otp" };
+
+  const isToman = /(?:تومان|تومن)/.test(norm);
+  const divisor = isToman ? 1 : 10;
+  const parseNum = (s) => {
+    const n = Number(normalizeFaText(s).replace(/[^\d]/g, ""));
+    return Number.isFinite(n) && n > 0 && n < 1e13 ? Math.round(n) : 0;
+  };
+
+  const stripped = norm
+    .replace(/(?:مانده|موجودی|بالانس)\s*(?:فعلی|جدید|حساب|کل)?\s*[:：]?\s*[+-]?\s*[\d,٬،.]+\s*[+-]?\s*(?:ریال|تومان|تومن)?/g, "")
+    .replace(/(?:شماره\s*کارت|شماره\s*حساب|حساب|کارت|شبا|پیگیری|مرجع|شناسه)\s*[:：]?\s*[\d*xX-]+/g, "")
+    .replace(/\b\d{4}\s*-\s*\d{1,2}:\d{2}\b/g, "")
+    .replace(/\b\d{2,4}[\/-]\d{1,2}[\/-]\d{1,2}\b/g, "")
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, "");
+
+  let rawNum = 0;
+  let explicitSign = "";
+  let opLabel = "";
+
+  const skipLabels = /^(?:حساب|کارت|مانده|موجودی|بالانس|تاریخ|ساعت|زمان|پیگیری|مرجع|شماره|کد|بانک)$/;
+  for (const line of stripped.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const m = line.match(/^([^:：\d]{2,36}?)\s*[:：]\s*([+-])?\s*([0-9][0-9,٬،.]*)\s*([+-])?/);
+    if (!m) continue;
+    const lbl = m[1].trim();
+    if (skipLabels.test(lbl)) continue;
+    const n = parseNum(m[3]);
+    if (n >= 100) {
+      rawNum = n;
+      explicitSign = m[2] || m[4] || "";
+      if (lbl !== "مبلغ") opLabel = lbl;
+      break;
+    }
+  }
+  if (!rawNum) {
+    const m =
+      stripped.match(/([+-])\s*([0-9]{1,3}(?:[,٬،][0-9]{3})+|[0-9]{4,})/) ||
+      stripped.match(/([0-9]{1,3}(?:[,٬،][0-9]{3})+|[0-9]{4,})\s*([+-])/);
+    if (m) {
+      const signFirst = m[1] === "+" || m[1] === "-";
+      explicitSign = signFirst ? m[1] : m[2];
+      rawNum = parseNum(signFirst ? m[2] : m[1]);
+    }
+  }
+  if (!rawNum) {
+    const m = stripped.match(/(مبلغ|خرید(?:\s*اینترنتی)?|برداشت|واریز|انتقال(?:\s*وجه)?|پرداخت|کسر|بدهکار|بستانکار|پایانه\s*فروش)\s*(?:به\s*مبلغ)?\s*[:：]?\s*([0-9][0-9,٬،]*)/);
+    if (m) {
+      rawNum = parseNum(m[2]);
+      if (m[1] !== "مبلغ") opLabel = m[1].trim();
+    }
+  }
+  if (!rawNum) {
+    const m =
+      stripped.match(/([0-9]{1,3}(?:[,٬،][0-9]{3})+)\s*(?:ریال|تومان|تومن)?/) ||
+      stripped.match(/([0-9]{3,})\s*(?:ریال|تومان|تومن)/);
+    if (m) rawNum = parseNum(m[1]);
+  }
+  if (!rawNum) return { ok: false, reason: "no_amount" };
+
+  const amount = Math.round(rawNum / divisor);
+  if (!amount || amount <= 0) return { ok: false, reason: "zero_amount" };
+
+  let type = "expense";
+  if (explicitSign === "-") type = "expense";
+  else if (explicitSign === "+") type = "income";
+  else if (/(?:واریز|بستانکار|دریافت\s*وجه|برگشت\s*وجه|سود\s*سپرده|افزایش\s*موجودی|حقوق)/.test(norm)) type = "income";
+
+  if (!opLabel) {
+    const kw = norm.match(/(پایانه\s*فروش|خرید\s*اینترنتی|کارت\s*به\s*کارت|پرداخت\s*قبض|خرید\s*شارژ|انتقال\s*وجه|انتقال|برداشت|واریز|خرید|پایا|ساتنا|خودپرداز)/);
+    opLabel = kw ? kw[1].trim() : (type === "income" ? "واریز بانکی" : "تراکنش بانکی");
+  }
+
+  return { ok: true, type, amount, rawAmount: rawNum, unit: isToman ? "toman" : "rial", note: opLabel.slice(0, 60) };
+}
+
+function renderSmsInbox() {
+  const box = document.getElementById("smsInboxCard");
+  if (!box) return;
+  const pendingExp = (state.expenses || []).filter((x) => x && x.needsCategory).map((x) => ({ ...x, __type: "expense" }));
+  const pendingInc = (state.incomes || []).filter((x) => x && x.needsCategory).map((x) => ({ ...x, __type: "income" }));
+  const pending = [...pendingExp, ...pendingInc].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  if (!pending.length) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+
+  const expCats = (state.categories || DEFAULT_CATEGORIES).map((c) => c.name);
+  const incSources = ["حقوق", "پاداش", "فروش", "هدیه", "سایر"];
+
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="sms-inbox-head">
+      <span class="sms-inbox-title">
+        <span>پیامک‌های بانکی جدید (گروه را انتخاب کن)</span>
+        <span class="sms-inbox-badge">${toPersianDigits(pending.length)}</span>
+      </span>
+    </div>
+    <div class="sms-inbox-list">
+      ${pending.slice(0, 5).map((item) => {
+        const isInc = item.__type === "income";
+        const chips = isInc ? incSources : expCats;
+        const meta = [item.note || (isInc ? "واریز بانکی" : "تراکنش بانکی"), formatDateFa(item.date)].filter(Boolean).join("، ");
+        return `
+          <div class="sms-inbox-item" data-sms-id="${escapeHtmlSafe(item.id)}" data-sms-type="${item.__type}">
+            <div class="sms-inbox-top">
+              <div class="sms-inbox-meta">
+                <span class="sms-inbox-amt ${isInc ? "is-inc" : ""}">${isInc ? "+" : "−"}${fmtAmount(item.amount)} تومان</span>
+                <span class="sms-inbox-note">${escapeHtmlSafe(meta)}</span>
+              </div>
+              <button type="button" class="sms-inbox-del" data-sms-del="${escapeHtmlSafe(item.id)}" data-sms-type="${item.__type}" aria-label="حذف تراکنش پیامکی">✕</button>
+            </div>
+            <div class="sms-inbox-chips">
+              ${chips.map((cat) => `<button type="button" class="sms-cat-chip" data-sms-pick="${escapeHtmlSafe(cat)}">${escapeHtmlSafe(cat)}</button>`).join("")}
+            </div>
+          </div>`;
+      }).join("")}
+    </div>`;
+
+  box.querySelectorAll(".sms-cat-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const row = btn.closest(".sms-inbox-item");
+      if (!row) return;
+      const id = row.dataset.smsId;
+      const type = row.dataset.smsType;
+      const picked = btn.dataset.smsPick;
+      const list = type === "income" ? state.incomes : state.expenses;
+      const target = list.find((x) => x.id === id);
+      if (!target) return;
+      if (type === "income") target.source = picked;
+      else target.category = picked;
+      delete target.needsCategory;
+      try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+      saveState();
+      if (typeof showToast === "function") showToast(`در دسته‌ی «${picked}» ثبت شد`);
+    });
+  });
+
+  box.querySelectorAll(".sms-inbox-del").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.smsDel;
+      const type = btn.dataset.smsType;
+      if (type === "income") deleteIncome(id);
+      else deleteExpense(id);
+      if (typeof showToast === "function") showToast("تراکنش پیامکی حذف شد");
+    });
+  });
+}
+
+function refreshShortcutsSettingsUI() {
+  const warn = document.getElementById("scNoSyncWarn");
+  const quickEl = document.getElementById("scQuickUrlDisplay");
+  const smsEl = document.getElementById("scSmsUrlDisplay");
+  const qSuffix = state.syncCode ? `?code=${state.syncCode}` : "";
+  if (quickEl) quickEl.textContent = `${CONFIG.WORKER_URL}/quick-add${qSuffix}`;
+  if (smsEl) smsEl.textContent = `${CONFIG.WORKER_URL}/sms-add${qSuffix}`;
+  if (warn) warn.hidden = !!state.syncCode;
+}
+
+(function initShortcutsSettingsUI() {
+  const genBtn = document.getElementById("scQuickGenCodeBtn");
+  const msgEl = document.getElementById("scMsg");
+  const setScMsg = (t, err) => {
+    if (!msgEl) return;
+    msgEl.textContent = t;
+    msgEl.classList.toggle("error", !!err);
+  };
+
+  if (genBtn) {
+    genBtn.addEventListener("click", () => {
+      const mainGen = document.getElementById("btnGenerateCode");
+      if (mainGen) mainGen.click();
+    });
+  }
+
+  document.querySelectorAll(".sc-copy-btn[data-copy-target]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const target = document.getElementById(btn.dataset.copyTarget);
+      if (!target) return;
+      const txt = target.textContent.trim();
+      if (!txt || txt.includes("ابتدا")) {
+        setScMsg("اول کد همگام‌سازی ۶ رقمی بساز", true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(txt);
+        setScMsg("کپی شد ✓", false);
+        try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+      } catch (_) {
+        setScMsg("کپی خودکار نشد، دستی انتخاب و کپی کن", true);
+      }
+    });
+  });
+
+  const smsInput = document.getElementById("scSmsTestInput");
+  const smsPreview = document.getElementById("scSmsTestPreview");
+  const smsAddBtn = document.getElementById("scSmsTestAddBtn");
+  let lastParsed = null;
+
+  if (smsInput && smsPreview && smsAddBtn) {
+    const updatePreview = () => {
+      const raw = smsInput.value.trim();
+      if (!raw) {
+        smsPreview.hidden = true;
+        smsAddBtn.disabled = true;
+        lastParsed = null;
+        return;
+      }
+      const res = parseIranianBankSmsClient(raw);
+      smsPreview.hidden = false;
+      if (res.ok) {
+        lastParsed = res;
+        const kind = res.type === "income" ? "درآمد" : "خرج";
+        const conv = res.unit === "rial" ? ` (تبدیل از ${toPersianDigits(res.rawAmount.toLocaleString("en-US"))} ریال)` : "";
+        smsPreview.classList.remove("is-err");
+        smsPreview.textContent = `✓ ${kind}: ${fmtAmount(res.amount)} تومان${conv} · ${res.note}`;
+        smsAddBtn.disabled = false;
+      } else {
+        lastParsed = null;
+        smsPreview.classList.add("is-err");
+        smsPreview.textContent = res.reason === "otp"
+          ? "این پیامک رمز پویا / کد تأیید است و نادیده گرفته می‌شود."
+          : "مبلغی در این متن شناسایی نشد.";
+        smsAddBtn.disabled = true;
+      }
+    };
+    smsInput.addEventListener("input", updatePreview);
+    smsAddBtn.addEventListener("click", () => {
+      if (!lastParsed) return;
+      const _nowD = new Date();
+      const todayIso = `${_nowD.getFullYear()}-${String(_nowD.getMonth() + 1).padStart(2, "0")}-${String(_nowD.getDate()).padStart(2, "0")}`;
+      const id = "sms_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (lastParsed.type === "income") {
+        state.incomes.push({
+          id,
+          amount: lastParsed.amount,
+          source: "سایر",
+          note: lastParsed.note,
+          date: todayIso,
+          createdAt: Date.now(),
+          fromSms: true,
+          needsCategory: true
+        });
+      } else {
+        state.expenses.push({
+          id,
+          amount: lastParsed.amount,
+          category: "سایر",
+          note: lastParsed.note,
+          date: todayIso,
+          createdAt: Date.now(),
+          fromSms: true,
+          needsCategory: true
+        });
+      }
+      playTransactionFeedback();
+      saveState();
+      smsInput.value = "";
+      updatePreview();
+      setScMsg("ثبت شد! در بالای داشبورد می‌تونی گروهش رو با یک لمس انتخاب کنی.", false);
+      if (typeof showToast === "function") showToast("تراکنش پیامکی ثبت شد");
+    });
+  }
+  refreshShortcutsSettingsUI();
+})();
+
+// Handle app-shortcut & iOS Shortcut deep links (?action=expense|income or ?quick=1&amount=...&category=...&note=...)
 (() => {
   const params = new URLSearchParams(window.location.search);
   const action = params.get("action");
-  if (action === "expense" || action === "income") {
-    switchTab("entry");
-    setEntryMode(action);
+  const quick = params.get("quick");
+  if (quick === "1" || action === "expense" || action === "income") {
+    const rawType = normalizeFaText(params.get("type") || action || "expense").toLowerCase();
+    const mode = (rawType === "income" || rawType === "درآمد" || rawType === "واریز") ? "income" : "expense";
+    const amountRaw = normalizeFaText(params.get("amount") || "").replace(/[^\d]/g, "");
+    const amount = Number(amountRaw) || 0;
+    const cat = normalizeFaText(params.get("category") || params.get("source") || "").trim();
+    const note = (params.get("note") || "").trim();
+    const autoSave = params.get("autosave") === "1";
+
     history.replaceState(null, "", window.location.pathname);
+
+    if (autoSave && amount > 0) {
+      const _nowD = new Date();
+      const todayIso = `${_nowD.getFullYear()}-${String(_nowD.getMonth() + 1).padStart(2, "0")}-${String(_nowD.getDate()).padStart(2, "0")}`;
+      const id = "sc_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (mode === "income") {
+        const src = ["حقوق", "پاداش", "فروش", "هدیه", "سایر"].includes(cat) ? cat : "سایر";
+        state.incomes.push({ id, amount, source: src, note, date: todayIso, createdAt: Date.now(), fromShortcut: true });
+      } else {
+        const matched = (state.categories || []).find((c) => normalizeFaText(c.name) === cat);
+        state.expenses.push({ id, amount, category: matched ? matched.name : "سایر", note, date: todayIso, createdAt: Date.now(), fromShortcut: true });
+      }
+      saveState();
+      if (typeof showToast === "function") showToast(`ثبت شد: ${fmtAmount(amount)} تومان`);
+    } else {
+      setTimeout(() => {
+        if (typeof openEntrySheet === "function") openEntrySheet(mode);
+        else { switchTab("entry"); setEntryMode(mode); }
+        const amtInput = document.getElementById(mode === "income" ? "incomeAmount" : "expenseAmount");
+        const noteInput = document.getElementById(mode === "income" ? "incomeNote" : "expenseNote");
+        if (amtInput && amount > 0) amtInput.value = amount.toLocaleString("en-US");
+        if (noteInput && note) noteInput.value = note;
+        if (cat) {
+          if (mode === "income") {
+            const sel = document.getElementById("incomeSource");
+            if (sel && [...sel.options].some((o) => o.value === cat)) sel.value = cat;
+          } else {
+            const matched = (state.categories || []).find((c) => normalizeFaText(c.name) === cat);
+            if (matched) {
+              selectedExpenseCategoryName = matched.name;
+              renderExpenseCategoryPicker();
+            }
+          }
+        }
+      }, 900);
+    }
   }
 })();
 
