@@ -24,8 +24,8 @@ html.welcome-active, html.welcome-active body {
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css"></noscript>
-<link rel="stylesheet" href="style.css?v=160">
-<link rel="stylesheet" href="vital.css?v=160">
+<link rel="stylesheet" href="style.css?v=162">
+<link rel="stylesheet" href="vital.css?v=162">
 <script>
 (function(){
   var isPwa = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
@@ -919,6 +919,29 @@ html.welcome-active, html.welcome-active body {
     </div>
   </div>
 
+<!-- پاپ‌آپ پیامک‌های بانکی جدید (هنگام باز شدن برنامه) -->
+<div id="smsInboxOverlay" class="sms-popup-overlay" hidden>
+  <div class="sms-popup-card" role="dialog" aria-modal="true" aria-labelledby="smsPopupTitle">
+    <div class="sms-popup-head">
+      <div class="sms-popup-title-wrap">
+        <span class="sms-popup-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <div class="sms-popup-headings">
+          <div class="sms-popup-title-line">
+            <h2 id="smsPopupTitle">پیامک‌های بانکی جدید</h2>
+            <span class="sms-inbox-badge" id="smsPopupCount">۰</span>
+          </div>
+          <p class="sms-popup-sub">گروه هر خرج را انتخاب کن یا حذفش کن</p>
+        </div>
+      </div>
+      <button type="button" id="smsPopupCloseBtn" class="sms-popup-close" aria-label="بستن">✕</button>
+    </div>
+    <div class="sms-popup-body" id="smsPopupList"></div>
+    <button type="button" id="smsPopupLaterBtn" class="sms-popup-later">بعداً دسته‌بندی می‌کنم</button>
+  </div>
+</div>
+
 <!-- دکمه‌های شناور بیرون از تب‌ها تا position:fixed درست کار کند -->
 <button type="button" id="fab" class="fab fab-installments" aria-label="افزودن قسط" hidden>+</button>
 <button type="button" id="piFab" class="fab fab-todo" aria-label="افزودن کار" hidden>+</button>
@@ -1139,9 +1162,9 @@ html.welcome-active, html.welcome-active body {
 </div>
 <!-- ═══════════════ END ONBOARDING ═══════════════ -->
 
-<script src="glisse-glass.js?v=160"></script>
-<script src="script.js?v=160"></script>
-<script src="vital.js?v=160"></script>
-<script src="installments.js?v=160"></script>
+<script src="glisse-glass.js?v=162"></script>
+<script src="script.js?v=162"></script>
+<script src="vital.js?v=162"></script>
+<script src="installments.js?v=162"></script>
 </body>
 </html>

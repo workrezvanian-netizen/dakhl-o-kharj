@@ -89,18 +89,27 @@ function loadState() {
         budget: parsed.budget || { total: 0, categories: {} }, todo: parsed.todo || null,
         syncCode: parsed.syncCode || null,
         profile: parsed.profile || { name: null, avatar: null },
+        deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [],
+        deletedSmsSigs: Array.isArray(parsed.deletedSmsSigs) ? parsed.deletedSmsSigs : [],
         updatedAt: parsed.updatedAt || Date.now()
       };
     }
   } catch (e) { /* ignore corrupt state */ }
-  return { incomes: [], expenses: [], installments: [], categories: DEFAULT_CATEGORIES.slice(), budget: { total: 0, categories: {} }, todo: null, syncCode: null, profile: { name: null, avatar: null }, updatedAt: Date.now() };
+  return { incomes: [], expenses: [], installments: [], categories: DEFAULT_CATEGORIES.slice(), budget: { total: 0, categories: {} }, todo: null, syncCode: null, profile: { name: null, avatar: null }, deletedIds: [], deletedSmsSigs: [], updatedAt: Date.now() };
 }
 
-function saveState({ sync = true } = {}) {
-  state.updatedAt = Date.now();
+function saveState({ sync = true, immediate = false, preserveUpdatedAt = false } = {}) {
+  if (!preserveUpdatedAt) state.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   renderAll();
-  if (sync && state.syncCode) scheduleSync();
+  if (sync && state.syncCode) {
+    if (immediate) {
+      clearTimeout(syncTimer);
+      pushToServer({ keepalive: true });
+    } else {
+      scheduleSync();
+    }
+  }
 }
 
 // =========================================================
@@ -479,8 +488,12 @@ function completeWelcomeIntro() {
 
   setTimeout(() => {
     overlay.style.display = "none";
+    window._welcomeFinished = true;
     if (!isStandalone()) {
       document.getElementById("installGuide").hidden = false;
+    }
+    if (typeof maybeAutoOpenSmsPopup === "function") {
+      setTimeout(() => maybeAutoOpenSmsPopup(), 120);
     }
   }, DURATION + 40);
 }
@@ -1410,24 +1423,31 @@ document.getElementById("categoryForm").addEventListener("submit", (e) => {
   saveState();
 });
 
-function trackDeletedExternalId(id) {
-  if (!id) return;
-  const s = String(id);
-  if (!s.startsWith("sms_") && !s.startsWith("sc_")) return;
-  if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
-  if (!state.deletedIds.includes(s)) state.deletedIds.push(s);
-  if (state.deletedIds.length > 60) state.deletedIds = state.deletedIds.slice(-60);
+function trackDeletedExternalItem(item, id) {
+  const s = String((item && item.id) || id || "");
+  if (s && (s.startsWith("sms_") || s.startsWith("sc_") || (item && (item.fromSms || item.fromShortcut)))) {
+    if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+    if (!state.deletedIds.includes(s)) state.deletedIds.push(s);
+    if (state.deletedIds.length > 100) state.deletedIds = state.deletedIds.slice(-100);
+  }
+  if (item && item.smsSig) {
+    if (!Array.isArray(state.deletedSmsSigs)) state.deletedSmsSigs = [];
+    if (!state.deletedSmsSigs.includes(item.smsSig)) state.deletedSmsSigs.push(item.smsSig);
+    if (state.deletedSmsSigs.length > 80) state.deletedSmsSigs = state.deletedSmsSigs.slice(-80);
+  }
 }
 function deleteIncome(id) {
-  trackDeletedExternalId(id);
+  const item = (state.incomes || []).find((x) => x.id === id);
+  trackDeletedExternalItem(item, id);
   state.incomes = state.incomes.filter((x) => x.id !== id);
-  saveState();
+  saveState({ sync: true, immediate: true });
   refreshCalDaySheetIfOpen();
 }
 function deleteExpense(id) {
-  trackDeletedExternalId(id);
+  const item = (state.expenses || []).find((x) => x.id === id);
+  trackDeletedExternalItem(item, id);
   state.expenses = state.expenses.filter((x) => x.id !== id);
-  saveState();
+  saveState({ sync: true, immediate: true });
   refreshCalDaySheetIfOpen();
 }
 function refreshCalDaySheetIfOpen() {
@@ -3714,13 +3734,14 @@ function scheduleSync() {
   syncTimer = setTimeout(pushToServer, 1200);
 }
 
-async function pushToServer() {
+async function pushToServer(opts = {}) {
   if (!state.syncCode || CONFIG.WORKER_URL.includes("YOUR-SUBDOMAIN")) return;
   try {
     const res = await fetch(`${CONFIG.WORKER_URL}/data?code=${state.syncCode}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(state)
+      body: JSON.stringify(state),
+      keepalive: !!opts.keepalive
     });
     if (res.ok) {
       const json = await res.json().catch(() => null);
@@ -3749,18 +3770,38 @@ let _pullInFlight = false;
 async function pullIfNewer(force = false) {
   if (!state.syncCode || _pullInFlight) return;
   const now = Date.now();
-  if (!force && now - _lastPullTs < 5000) return;
+  if (!force && now - _lastPullTs < 4000) return;
   _pullInFlight = true;
   _lastPullTs = now;
   try {
     const prevCount = (state.expenses || []).length + (state.incomes || []).length;
+    const localDelIds = Array.isArray(state.deletedIds) ? state.deletedIds : [];
+    const localDelSigs = Array.isArray(state.deletedSmsSigs) ? state.deletedSmsSigs : [];
     const remote = await pullFromServer(state.syncCode);
     if (remote && (force || (remote.updatedAt || 0) > (state.updatedAt || 0))) {
-      state = { ...remote, syncCode: state.syncCode };
-      saveState({ sync: false });
+      const delIds = new Set([...localDelIds, ...(Array.isArray(remote.deletedIds) ? remote.deletedIds : [])]);
+      const delSigs = new Set([...localDelSigs, ...(Array.isArray(remote.deletedSmsSigs) ? remote.deletedSmsSigs : [])]);
+      const rawExp = Array.isArray(remote.expenses) ? remote.expenses : [];
+      const rawInc = Array.isArray(remote.incomes) ? remote.incomes : [];
+      const filteredExp = rawExp.filter((x) => x && !delIds.has(x.id) && !(x.smsSig && delSigs.has(x.smsSig)));
+      const filteredInc = rawInc.filter((x) => x && !delIds.has(x.id) && !(x.smsSig && delSigs.has(x.smsSig)));
+      const droppedFromRemote = filteredExp.length !== rawExp.length || filteredInc.length !== rawInc.length;
+
+      state = {
+        ...remote,
+        expenses: filteredExp,
+        incomes: filteredInc,
+        deletedIds: [...delIds].slice(-100),
+        deletedSmsSigs: [...delSigs].slice(-80),
+        syncCode: state.syncCode
+      };
+      saveState({ sync: droppedFromRemote, immediate: droppedFromRemote, preserveUpdatedAt: !droppedFromRemote });
       const newCount = (state.expenses || []).length + (state.incomes || []).length;
       if (newCount > prevCount && typeof showToast === "function") {
         showToast("تراکنش جدید همگام‌سازی شد");
+      }
+      if (typeof maybeAutoOpenSmsPopup === "function") {
+        maybeAutoOpenSmsPopup();
       }
     }
   } finally {
@@ -3773,14 +3814,17 @@ async function initSync() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") pullIfNewer(false);
+  if (document.visibilityState === "visible") {
+    if (typeof window._resetSmsDismissOnResume === "function") window._resetSmsDismissOnResume();
+    pullIfNewer(false);
+  }
 });
 window.addEventListener("focus", () => pullIfNewer(false));
 
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=160", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=162", { updateViaCache: "none" }).catch(() => {});
   });
 }
 
@@ -4452,80 +4496,188 @@ function parseIranianBankSmsClient(rawText) {
   return { ok: true, type, amount, rawAmount: rawNum, unit: isToman ? "toman" : "rial", note: opLabel.slice(0, 60) };
 }
 
-function renderSmsInbox() {
-  const box = document.getElementById("smsInboxCard");
-  if (!box) return;
+var _smsPopupDismissedSig = null;
+
+function getPendingSmsItems() {
   const pendingExp = (state.expenses || []).filter((x) => x && x.needsCategory).map((x) => ({ ...x, __type: "expense" }));
   const pendingInc = (state.incomes || []).filter((x) => x && x.needsCategory).map((x) => ({ ...x, __type: "income" }));
-  const pending = [...pendingExp, ...pendingInc].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return [...pendingExp, ...pendingInc].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
 
+function openSmsPopup() {
+  const ov = document.getElementById("smsInboxOverlay");
+  if (!ov) return;
+  const pending = getPendingSmsItems();
   if (!pending.length) {
+    closeSmsPopup(false);
+    return;
+  }
+  renderSmsInbox();
+  try { if (typeof loadCoinAudioBuffer === "function") loadCoinAudioBuffer(); } catch (_) {}
+  ov.hidden = false;
+  document.body.classList.add("sms-popup-open");
+  void ov.offsetHeight;
+  ov.classList.add("is-open");
+}
+
+function closeSmsPopup(markDismissed = true) {
+  const ov = document.getElementById("smsInboxOverlay");
+  if (!ov) return;
+  if (markDismissed) {
+    const pending = getPendingSmsItems();
+    _smsPopupDismissedSig = pending.length ? pending.map((x) => x.id).sort().join(",") : null;
+  }
+  ov.classList.remove("is-open");
+  document.body.classList.remove("sms-popup-open");
+  clearTimeout(ov._hideT);
+  ov._hideT = setTimeout(() => {
+    if (!ov.classList.contains("is-open")) ov.hidden = true;
+  }, 260);
+  renderSmsReopenBanner(getPendingSmsItems());
+}
+
+function maybeAutoOpenSmsPopup() {
+  if (!window._welcomeFinished) return;
+  const ov = document.getElementById("smsInboxOverlay");
+  if (!ov || !ov.hidden) return;
+  const installGuide = document.getElementById("installGuide");
+  if (installGuide && !installGuide.hidden) return;
+  if (document.body.classList.contains("sheet-open")) return;
+  const pending = getPendingSmsItems();
+  if (!pending.length) return;
+  const sig = pending.map((x) => x.id).sort().join(",");
+  if (sig === _smsPopupDismissedSig) return;
+  openSmsPopup();
+}
+
+window._resetSmsDismissOnResume = () => {
+  _smsPopupDismissedSig = null;
+  setTimeout(() => maybeAutoOpenSmsPopup(), 250);
+};
+
+function renderSmsReopenBanner(pending) {
+  const box = document.getElementById("smsInboxCard");
+  if (!box) return;
+  const ov = document.getElementById("smsInboxOverlay");
+  const popupVisible = !!(ov && !ov.hidden && ov.classList.contains("is-open"));
+  if (!pending.length || popupVisible) {
     box.hidden = true;
     box.innerHTML = "";
     return;
   }
-
-  const expCats = (state.categories || DEFAULT_CATEGORIES).map((c) => c.name);
-  const incSources = ["حقوق", "پاداش", "فروش", "هدیه", "سایر"];
-
   box.hidden = false;
   box.innerHTML = `
-    <div class="sms-inbox-head">
-      <span class="sms-inbox-title">
-        <span>پیامک‌های بانکی جدید (گروه را انتخاب کن)</span>
+    <button type="button" class="sms-reopen-btn" id="smsReopenPopupBtn">
+      <span class="sms-reopen-left">
         <span class="sms-inbox-badge">${toPersianDigits(pending.length)}</span>
+        <span>پیامک بانکی منتظر دسته‌بندی</span>
       </span>
-    </div>
-    <div class="sms-inbox-list">
-      ${pending.slice(0, 5).map((item) => {
-        const isInc = item.__type === "income";
-        const chips = isInc ? incSources : expCats;
-        const meta = [item.note || (isInc ? "واریز بانکی" : "تراکنش بانکی"), formatDateFa(item.date)].filter(Boolean).join("، ");
-        return `
-          <div class="sms-inbox-item" data-sms-id="${escapeHtmlSafe(item.id)}" data-sms-type="${item.__type}">
-            <div class="sms-inbox-top">
-              <div class="sms-inbox-meta">
-                <span class="sms-inbox-amt ${isInc ? "is-inc" : ""}">${isInc ? "+" : "−"}${fmtAmount(item.amount)} تومان</span>
-                <span class="sms-inbox-note">${escapeHtmlSafe(meta)}</span>
-              </div>
-              <button type="button" class="sms-inbox-del" data-sms-del="${escapeHtmlSafe(item.id)}" data-sms-type="${item.__type}" aria-label="حذف تراکنش پیامکی">✕</button>
-            </div>
-            <div class="sms-inbox-chips">
-              ${chips.map((cat) => `<button type="button" class="sms-cat-chip" data-sms-pick="${escapeHtmlSafe(cat)}">${escapeHtmlSafe(cat)}</button>`).join("")}
-            </div>
-          </div>`;
-      }).join("")}
-    </div>`;
-
-  box.querySelectorAll(".sms-cat-chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const row = btn.closest(".sms-inbox-item");
-      if (!row) return;
-      const id = row.dataset.smsId;
-      const type = row.dataset.smsType;
-      const picked = btn.dataset.smsPick;
-      const list = type === "income" ? state.incomes : state.expenses;
-      const target = list.find((x) => x.id === id);
-      if (!target) return;
-      if (type === "income") target.source = picked;
-      else target.category = picked;
-      delete target.needsCategory;
-      try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
-      saveState();
-      if (typeof showToast === "function") showToast(`در دسته‌ی «${picked}» ثبت شد`);
-    });
-  });
-
-  box.querySelectorAll(".sms-inbox-del").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.smsDel;
-      const type = btn.dataset.smsType;
-      if (type === "income") deleteIncome(id);
-      else deleteExpense(id);
-      if (typeof showToast === "function") showToast("تراکنش پیامکی حذف شد");
-    });
+      <span class="sms-reopen-cta">مشاهده</span>
+    </button>`;
+  const btn = document.getElementById("smsReopenPopupBtn");
+  if (btn) btn.addEventListener("click", () => {
+    _smsPopupDismissedSig = null;
+    openSmsPopup();
   });
 }
+
+function renderSmsInbox() {
+  const pending = getPendingSmsItems();
+  const ov = document.getElementById("smsInboxOverlay");
+  const listEl = document.getElementById("smsPopupList");
+  const countEl = document.getElementById("smsPopupCount");
+
+  if (!pending.length) {
+    _smsPopupDismissedSig = null;
+    if (ov && !ov.hidden) closeSmsPopup(false);
+    renderSmsReopenBanner([]);
+    return;
+  }
+
+  if (countEl) countEl.textContent = toPersianDigits(pending.length);
+
+  if (listEl) {
+    const expCats = (state.categories || DEFAULT_CATEGORIES).map((c) => c.name);
+    const incSources = ["حقوق", "پاداش", "فروش", "هدیه", "سایر"];
+
+    listEl.innerHTML = pending.map((item) => {
+      const isInc = item.__type === "income";
+      const chips = isInc ? incSources : expCats;
+      const meta = [item.note || (isInc ? "واریز بانکی" : "تراکنش بانکی"), formatDateFa(item.date)].filter(Boolean).join("، ");
+      return `
+        <div class="sms-inbox-item" data-sms-id="${escapeHtmlSafe(item.id)}" data-sms-type="${item.__type}">
+          <div class="sms-inbox-top">
+            <div class="sms-inbox-meta">
+              <span class="sms-inbox-amt ${isInc ? "is-inc" : ""}">${isInc ? "+" : "−"}${fmtAmount(item.amount)} تومان</span>
+              <span class="sms-inbox-note">${escapeHtmlSafe(meta)}</span>
+            </div>
+            <button type="button" class="sms-inbox-del" data-sms-del="${escapeHtmlSafe(item.id)}" data-sms-type="${item.__type}" aria-label="حذف تراکنش پیامکی">✕</button>
+          </div>
+          <div class="sms-inbox-chips">
+            ${chips.map((cat) => `<button type="button" class="sms-cat-chip" data-sms-pick="${escapeHtmlSafe(cat)}">${escapeHtmlSafe(cat)}</button>`).join("")}
+          </div>
+        </div>`;
+    }).join("");
+
+    listEl.querySelectorAll(".sms-cat-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const row = btn.closest(".sms-inbox-item");
+        if (!row) return;
+        const id = row.dataset.smsId;
+        const type = row.dataset.smsType;
+        const picked = btn.dataset.smsPick;
+        const list = type === "income" ? state.incomes : state.expenses;
+        const target = list.find((x) => x.id === id);
+        if (!target) return;
+        const amt = target.amount;
+        if (type === "income") target.source = picked;
+        else target.category = picked;
+        delete target.needsCategory;
+        playTransactionFeedback();
+        const remainingBeforeSave = getPendingSmsItems().length;
+        saveState({ sync: true, immediate: true });
+        if (remainingBeforeSave === 0) {
+          closeSmsPopup(false);
+          if (window.VitalFX) VitalFX.celebrate(type, amt);
+        } else if (typeof showToast === "function") {
+          showToast(`در دسته‌ی «${picked}» ثبت شد`);
+        }
+      });
+    });
+
+    listEl.querySelectorAll(".sms-inbox-del").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.smsDel;
+        const type = btn.dataset.smsType;
+        try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
+        if (type === "income") deleteIncome(id);
+        else deleteExpense(id);
+        if (typeof showToast === "function") showToast("تراکنش پیامکی حذف شد");
+      });
+    });
+  }
+
+  renderSmsReopenBanner(pending);
+}
+
+(function initSmsPopupBindings() {
+  const ov = document.getElementById("smsInboxOverlay");
+  const closeBtn = document.getElementById("smsPopupCloseBtn");
+  const laterBtn = document.getElementById("smsPopupLaterBtn");
+  if (closeBtn) closeBtn.addEventListener("click", () => closeSmsPopup(true));
+  if (laterBtn) laterBtn.addEventListener("click", () => closeSmsPopup(true));
+  if (ov) {
+    ov.addEventListener("click", (e) => {
+      if (e.target === ov) closeSmsPopup(true);
+    });
+  }
+  const dismissInstall = document.getElementById("btnDismissInstallGuide");
+  if (dismissInstall) {
+    dismissInstall.addEventListener("click", () => {
+      setTimeout(() => maybeAutoOpenSmsPopup(), 120);
+    });
+  }
+})();
 
 function refreshShortcutsSettingsUI() {
   const warn = document.getElementById("scNoSyncWarn");

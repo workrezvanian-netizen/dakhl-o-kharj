@@ -268,23 +268,34 @@ function emptyState(code) {
     syncCode: code,
     profile: { name: null, avatar: null },
     deletedIds: [],
+    deletedSmsSigs: [],
     updatedAt: Date.now()
   };
 }
 
 function mergeServerEntries(incoming, existing) {
   if (!existing || typeof existing !== "object") return { merged: false, state: incoming };
-  const deleted = new Set(Array.isArray(incoming.deletedIds) ? incoming.deletedIds : []);
+  const deleted = new Set([
+    ...(Array.isArray(incoming.deletedIds) ? incoming.deletedIds : []),
+    ...(Array.isArray(existing.deletedIds) ? existing.deletedIds : [])
+  ]);
+  const deletedSigs = new Set([
+    ...(Array.isArray(incoming.deletedSmsSigs) ? incoming.deletedSmsSigs : []),
+    ...(Array.isArray(existing.deletedSmsSigs) ? existing.deletedSmsSigs : [])
+  ]);
+  incoming.deletedIds = [...deleted].slice(-100);
+  incoming.deletedSmsSigs = [...deletedSigs].slice(-80);
   let merged = false;
 
   for (const listKey of ["expenses", "incomes"]) {
-    const incList = Array.isArray(incoming[listKey]) ? incoming[listKey] : [];
+    const incList = (Array.isArray(incoming[listKey]) ? incoming[listKey] : [])
+      .filter((x) => x && !deleted.has(x.id) && !(x.smsSig && deletedSigs.has(x.smsSig)));
     const extList = Array.isArray(existing[listKey]) ? existing[listKey] : [];
     const incIds = new Set(incList.map((x) => x && x.id).filter(Boolean));
     for (const item of extList) {
       if (!item || !item.id) continue;
       const isExternal = item.fromSms || item.fromShortcut || String(item.id).startsWith("sms_") || String(item.id).startsWith("sc_");
-      if (isExternal && !incIds.has(item.id) && !deleted.has(item.id)) {
+      if (isExternal && !incIds.has(item.id) && !deleted.has(item.id) && !(item.smsSig && deletedSigs.has(item.smsSig))) {
         incList.push(item);
         incIds.add(item.id);
         merged = true;
@@ -424,8 +435,9 @@ async function handleSmsAdd(request, env, url) {
   if (!Array.isArray(state.categories) || !state.categories.length) state.categories = DEFAULT_CATEGORIES.slice();
 
   const targetList = parsed.type === "income" ? state.incomes : state.expenses;
+  const deletedSigs = new Set(Array.isArray(state.deletedSmsSigs) ? state.deletedSmsSigs : []);
   const now = Date.now();
-  const isDup = targetList.some((x) => {
+  const isDup = deletedSigs.has(parsed.smsSig) || targetList.some((x) => {
     if (!x) return false;
     if (x.smsSig && x.smsSig === parsed.smsSig) return true;
     return x.fromSms && x.amount === parsed.amount && x.date === parsed.date && Math.abs(now - (x.createdAt || 0)) < 90000;
