@@ -1,14 +1,14 @@
-const CACHE_NAME = "dakhl-o-kharj-v162";
+const CACHE_NAME = "dakhl-o-kharj-v163";
 const ASSETS_CACHE = "dakhl-o-kharj-assets-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=162",
-  "./vital.css?v=162",
-  "./glisse-glass.js?v=162",
-  "./vital.js?v=162",
-  "./script.js?v=162",
-  "./installments.js?v=162",
+  "./style.css?v=163",
+  "./vital.css?v=163",
+  "./glisse-glass.js?v=163",
+  "./vital.js?v=163",
+  "./script.js?v=163",
+  "./installments.js?v=163",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -46,6 +46,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/analyze") ||
     url.pathname.startsWith("/quick-add") ||
     url.pathname.startsWith("/sms-add") ||
+    url.pathname.startsWith("/sms-resolve") ||
     url.pathname.startsWith("/categories") ||
     url.hostname.includes("workers.dev") ||
     url.hostname.includes("openrouter.ai") ||

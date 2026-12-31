@@ -91,11 +91,12 @@ function loadState() {
         profile: parsed.profile || { name: null, avatar: null },
         deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [],
         deletedSmsSigs: Array.isArray(parsed.deletedSmsSigs) ? parsed.deletedSmsSigs : [],
+        resolvedSms: (parsed.resolvedSms && typeof parsed.resolvedSms === "object") ? parsed.resolvedSms : {},
         updatedAt: parsed.updatedAt || Date.now()
       };
     }
   } catch (e) { /* ignore corrupt state */ }
-  return { incomes: [], expenses: [], installments: [], categories: DEFAULT_CATEGORIES.slice(), budget: { total: 0, categories: {} }, todo: null, syncCode: null, profile: { name: null, avatar: null }, deletedIds: [], deletedSmsSigs: [], updatedAt: Date.now() };
+  return { incomes: [], expenses: [], installments: [], categories: DEFAULT_CATEGORIES.slice(), budget: { total: 0, categories: {} }, todo: null, syncCode: null, profile: { name: null, avatar: null }, deletedIds: [], deletedSmsSigs: [], resolvedSms: {}, updatedAt: Date.now() };
 }
 
 function saveState({ sync = true, immediate = false, preserveUpdatedAt = false } = {}) {
@@ -105,7 +106,7 @@ function saveState({ sync = true, immediate = false, preserveUpdatedAt = false }
   if (sync && state.syncCode) {
     if (immediate) {
       clearTimeout(syncTimer);
-      pushToServer({ keepalive: true });
+      pushToServer();
     } else {
       scheduleSync();
     }
@@ -1440,14 +1441,22 @@ function deleteIncome(id) {
   const item = (state.incomes || []).find((x) => x.id === id);
   trackDeletedExternalItem(item, id);
   state.incomes = state.incomes.filter((x) => x.id !== id);
-  saveState({ sync: true, immediate: true });
+  const isExt = !!(item && (item.fromSms || item.fromShortcut)) || String(id).startsWith("sms_") || String(id).startsWith("sc_");
+  if (isExt && typeof resolveSmsOnServer === "function") {
+    resolveSmsOnServer({ id, type: "income", action: "delete", smsSig: item && item.smsSig });
+  }
+  saveState({ sync: true, immediate: !isExt });
   refreshCalDaySheetIfOpen();
 }
 function deleteExpense(id) {
   const item = (state.expenses || []).find((x) => x.id === id);
   trackDeletedExternalItem(item, id);
   state.expenses = state.expenses.filter((x) => x.id !== id);
-  saveState({ sync: true, immediate: true });
+  const isExt = !!(item && (item.fromSms || item.fromShortcut)) || String(id).startsWith("sms_") || String(id).startsWith("sc_");
+  if (isExt && typeof resolveSmsOnServer === "function") {
+    resolveSmsOnServer({ id, type: "expense", action: "delete", smsSig: item && item.smsSig });
+  }
+  saveState({ sync: true, immediate: !isExt });
   refreshCalDaySheetIfOpen();
 }
 function refreshCalDaySheetIfOpen() {
@@ -3734,17 +3743,55 @@ function scheduleSync() {
   syncTimer = setTimeout(pushToServer, 1200);
 }
 
-async function pushToServer(opts = {}) {
+async function resolveSmsOnServer(payload) {
   if (!state.syncCode || CONFIG.WORKER_URL.includes("YOUR-SUBDOMAIN")) return;
   try {
-    const res = await fetch(`${CONFIG.WORKER_URL}/data?code=${state.syncCode}`, {
+    const recentResolved = Object.fromEntries(
+      Object.entries((state.resolvedSms && typeof state.resolvedSms === "object") ? state.resolvedSms : {})
+        .sort((a, b) => ((b[1] && b[1].ts) || 0) - ((a[1] && a[1].ts) || 0))
+        .slice(0, 40)
+    );
+    const bodyStr = JSON.stringify({
+      code: state.syncCode,
+      ...payload,
+      resolvedSms: recentResolved,
+      deletedIds: (Array.isArray(state.deletedIds) ? state.deletedIds : []).slice(-40),
+      deletedSmsSigs: (Array.isArray(state.deletedSmsSigs) ? state.deletedSmsSigs : []).slice(-40)
+    });
+    const res = await fetch(`${CONFIG.WORKER_URL}/sms-resolve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(state),
-      keepalive: !!opts.keepalive
+      body: bodyStr,
+      keepalive: bodyStr.length < 50000
     });
     if (res.ok) {
       const json = await res.json().catch(() => null);
+      if (json && json.updatedAt && json.updatedAt > (state.updatedAt || 0)) {
+        state.updatedAt = json.updatedAt;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+    }
+  } catch (_) {}
+}
+
+async function pushToServer(opts = {}) {
+  if (!state.syncCode || CONFIG.WORKER_URL.includes("YOUR-SUBDOMAIN")) return;
+  try {
+    const bodyStr = JSON.stringify(state);
+    // WHATWG Fetch strictly rejects keepalive:true when body > 64KB (e.g. base64 avatar + history)
+    const canKeepalive = !!opts.keepalive && bodyStr.length < 50000;
+    const res = await fetch(`${CONFIG.WORKER_URL}/data?code=${state.syncCode}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: bodyStr,
+      keepalive: canKeepalive
+    });
+    if (res.ok) {
+      const json = await res.json().catch(() => null);
+      if (json && json.updatedAt) {
+        state.updatedAt = Math.max(state.updatedAt || 0, json.updatedAt);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
       if (json && json.merged) {
         await pullIfNewer(true);
       }
@@ -3755,7 +3802,9 @@ async function pushToServer(opts = {}) {
 async function pullFromServer(code) {
   if (CONFIG.WORKER_URL.includes("YOUR-SUBDOMAIN")) return null;
   try {
-    const res = await fetch(`${CONFIG.WORKER_URL}/data?code=${code}`);
+    const res = await fetch(`${CONFIG.WORKER_URL}/data?code=${code}&_t=${Date.now()}`, {
+      cache: "no-store"
+    });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error("bad status");
     return await res.json();
@@ -3763,6 +3812,25 @@ async function pullFromServer(code) {
     setSyncMsg("اتصال به سرور برقرار نشد", true);
     return null;
   }
+}
+
+function mergeLocalResolvedMaps(localMap, remoteMap) {
+  const out = {};
+  for (const src of [remoteMap, localMap]) {
+    if (!src || typeof src !== "object") continue;
+    for (const [id, info] of Object.entries(src)) {
+      if (!info || typeof info !== "object") continue;
+      if (!out[id] || ((info.ts || 0) >= (out[id].ts || 0))) {
+        out[id] = info;
+      }
+    }
+  }
+  const entries = Object.entries(out);
+  if (entries.length > 120) {
+    entries.sort((a, b) => ((b[1] && b[1].ts) || 0) - ((a[1] && a[1].ts) || 0));
+    return Object.fromEntries(entries.slice(0, 120));
+  }
+  return out;
 }
 
 let _lastPullTs = 0;
@@ -3775,17 +3843,39 @@ async function pullIfNewer(force = false) {
   _lastPullTs = now;
   try {
     const prevCount = (state.expenses || []).length + (state.incomes || []).length;
-    const localDelIds = Array.isArray(state.deletedIds) ? state.deletedIds : [];
-    const localDelSigs = Array.isArray(state.deletedSmsSigs) ? state.deletedSmsSigs : [];
     const remote = await pullFromServer(state.syncCode);
     if (remote && (force || (remote.updatedAt || 0) > (state.updatedAt || 0))) {
+      const localDelIds = Array.isArray(state.deletedIds) ? state.deletedIds : [];
+      const localDelSigs = Array.isArray(state.deletedSmsSigs) ? state.deletedSmsSigs : [];
+      const localResolved = (state.resolvedSms && typeof state.resolvedSms === "object") ? state.resolvedSms : {};
       const delIds = new Set([...localDelIds, ...(Array.isArray(remote.deletedIds) ? remote.deletedIds : [])]);
       const delSigs = new Set([...localDelSigs, ...(Array.isArray(remote.deletedSmsSigs) ? remote.deletedSmsSigs : [])]);
-      const rawExp = Array.isArray(remote.expenses) ? remote.expenses : [];
-      const rawInc = Array.isArray(remote.incomes) ? remote.incomes : [];
-      const filteredExp = rawExp.filter((x) => x && !delIds.has(x.id) && !(x.smsSig && delSigs.has(x.smsSig)));
-      const filteredInc = rawInc.filter((x) => x && !delIds.has(x.id) && !(x.smsSig && delSigs.has(x.smsSig)));
-      const droppedFromRemote = filteredExp.length !== rawExp.length || filteredInc.length !== rawInc.length;
+      const mergedResolved = mergeLocalResolvedMaps(localResolved, remote.resolvedSms);
+
+      let modifiedRemote = false;
+      const cleanList = (arr, isIncome) => {
+        const src = Array.isArray(arr) ? arr : [];
+        const out = [];
+        for (const x of src) {
+          if (!x) continue;
+          if (delIds.has(x.id) || (x.smsSig && delSigs.has(x.smsSig))) {
+            modifiedRemote = true;
+            continue;
+          }
+          const resInfo = mergedResolved[x.id];
+          if (resInfo) {
+            if (x.needsCategory) modifiedRemote = true;
+            if (isIncome && resInfo.source && x.source !== resInfo.source) { x.source = resInfo.source; modifiedRemote = true; }
+            if (!isIncome && resInfo.category && x.category !== resInfo.category) { x.category = resInfo.category; modifiedRemote = true; }
+            delete x.needsCategory;
+          }
+          out.push(x);
+        }
+        return out;
+      };
+
+      const filteredExp = cleanList(remote.expenses, false);
+      const filteredInc = cleanList(remote.incomes, true);
 
       state = {
         ...remote,
@@ -3793,9 +3883,10 @@ async function pullIfNewer(force = false) {
         incomes: filteredInc,
         deletedIds: [...delIds].slice(-100),
         deletedSmsSigs: [...delSigs].slice(-80),
+        resolvedSms: mergedResolved,
         syncCode: state.syncCode
       };
-      saveState({ sync: droppedFromRemote, immediate: droppedFromRemote, preserveUpdatedAt: !droppedFromRemote });
+      saveState({ sync: modifiedRemote, immediate: modifiedRemote, preserveUpdatedAt: !modifiedRemote });
       const newCount = (state.expenses || []).length + (state.incomes || []).length;
       if (newCount > prevCount && typeof showToast === "function") {
         showToast("تراکنش جدید همگام‌سازی شد");
@@ -3824,7 +3915,7 @@ window.addEventListener("focus", () => pullIfNewer(false));
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=162", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=163", { updateViaCache: "none" }).catch(() => {});
   });
 }
 
@@ -4633,9 +4724,16 @@ function renderSmsInbox() {
         if (type === "income") target.source = picked;
         else target.category = picked;
         delete target.needsCategory;
+        if (!state.resolvedSms || typeof state.resolvedSms !== "object") state.resolvedSms = {};
+        state.resolvedSms[id] = type === "income"
+          ? { source: picked, ts: Date.now() }
+          : { category: picked, ts: Date.now() };
+        if (typeof resolveSmsOnServer === "function") {
+          resolveSmsOnServer({ id, type, action: "categorize", category: picked });
+        }
         playTransactionFeedback();
         const remainingBeforeSave = getPendingSmsItems().length;
-        saveState({ sync: true, immediate: true });
+        saveState({ sync: true, immediate: false });
         if (remainingBeforeSave === 0) {
           closeSmsPopup(false);
           if (window.VitalFX) VitalFX.celebrate(type, amt);
