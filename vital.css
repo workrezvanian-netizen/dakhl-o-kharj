@@ -3298,6 +3298,37 @@ body.sms-popup-open #appScroll {
   place-items: center;
 }
 .sms-inbox-del:active { transform: scale(.9); }
+.sms-note-wrap {
+  margin-bottom: 9px;
+}
+.sms-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(10, 79, 78, .15);
+  background: #F6FAF9;
+  color: var(--vt-ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.sms-note-input::placeholder {
+  color: var(--vt-mute);
+  opacity: .75;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sms-note-input:focus {
+  border-color: var(--vt-teal-2);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(14, 122, 118, .12);
+}
 .sms-inbox-chips {
   display: flex;
   flex-wrap: wrap;

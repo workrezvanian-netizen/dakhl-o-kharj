@@ -304,6 +304,7 @@ function applyResolvedToItem(item, listKey, resolved) {
   const info = resolved[item.id];
   if (listKey === "incomes" && info.source) item.source = info.source;
   else if (listKey === "expenses" && info.category) item.category = info.category;
+  if (typeof info.note === "string" && info.note.trim()) item.note = info.note.trim().slice(0, 120);
   delete item.needsCategory;
   return item;
 }
@@ -339,6 +340,7 @@ function mergeServerEntries(incoming, existing) {
           if (prev && !prev.needsCategory) {
             if (listKey === "incomes" && prev.source) x.source = prev.source;
             else if (listKey === "expenses" && prev.category) x.category = prev.category;
+            if (prev.note) x.note = prev.note;
             delete x.needsCategory;
           }
         }
@@ -621,9 +623,10 @@ async function handleSmsResolve(request, env, url) {
     if (sig) deletedSigs.add(sig);
   } else {
     const picked = normalizeFa(p.category || p.source || "سایر").trim() || "سایر";
+    const customNote = typeof p.note === "string" ? p.note.trim().slice(0, 120) : "";
     resolved[id] = type === "income"
-      ? { source: picked, ts: now }
-      : { category: picked, ts: now };
+      ? { source: picked, ...(customNote ? { note: customNote } : {}), ts: now }
+      : { category: picked, ...(customNote ? { note: customNote } : {}), ts: now };
     resolved = pruneResolvedMap(resolved, 120);
   }
 

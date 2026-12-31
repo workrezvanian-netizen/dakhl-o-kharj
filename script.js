@@ -3867,6 +3867,7 @@ async function pullIfNewer(force = false) {
             if (x.needsCategory) modifiedRemote = true;
             if (isIncome && resInfo.source && x.source !== resInfo.source) { x.source = resInfo.source; modifiedRemote = true; }
             if (!isIncome && resInfo.category && x.category !== resInfo.category) { x.category = resInfo.category; modifiedRemote = true; }
+            if (resInfo.note && x.note !== resInfo.note) { x.note = resInfo.note; modifiedRemote = true; }
             delete x.needsCategory;
           }
           out.push(x);
@@ -3915,7 +3916,7 @@ window.addEventListener("focus", () => pullIfNewer(false));
 // ---------- Service worker ----------
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=163", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=164", { updateViaCache: "none" }).catch(() => {});
   });
 }
 
@@ -4588,6 +4589,7 @@ function parseIranianBankSmsClient(rawText) {
 }
 
 var _smsPopupDismissedSig = null;
+var _smsNoteDrafts = _smsNoteDrafts || {};
 
 function getPendingSmsItems() {
   const pendingExp = (state.expenses || []).filter((x) => x && x.needsCategory).map((x) => ({ ...x, __type: "expense" }));
@@ -4680,6 +4682,7 @@ function renderSmsInbox() {
 
   if (!pending.length) {
     _smsPopupDismissedSig = null;
+    if (listEl) listEl.dataset.renderedIds = "";
     if (ov && !ov.hidden) closeSmsPopup(false);
     renderSmsReopenBanner([]);
     return;
@@ -4688,13 +4691,24 @@ function renderSmsInbox() {
   if (countEl) countEl.textContent = toPersianDigits(pending.length);
 
   if (listEl) {
+    if (!_smsNoteDrafts) _smsNoteDrafts = {};
+    const pendingSig = pending.map((x) => x.id).join(",");
+    const activeEl = document.activeElement;
+    const isTypingInside = !!(activeEl && activeEl.classList && activeEl.classList.contains("sms-note-input") && listEl.contains(activeEl));
+    if (isTypingInside && listEl.dataset.renderedIds === pendingSig) {
+      renderSmsReopenBanner(pending);
+      return;
+    }
+
     const expCats = (state.categories || DEFAULT_CATEGORIES).map((c) => c.name);
     const incSources = ["حقوق", "پاداش", "فروش", "هدیه", "سایر"];
 
+    listEl.dataset.renderedIds = pendingSig;
     listEl.innerHTML = pending.map((item) => {
       const isInc = item.__type === "income";
       const chips = isInc ? incSources : expCats;
       const meta = [item.note || (isInc ? "واریز بانکی" : "تراکنش بانکی"), formatDateFa(item.date)].filter(Boolean).join("، ");
+      const draftVal = _smsNoteDrafts[item.id] || "";
       return `
         <div class="sms-inbox-item" data-sms-id="${escapeHtmlSafe(item.id)}" data-sms-type="${item.__type}">
           <div class="sms-inbox-top">
@@ -4704,11 +4718,28 @@ function renderSmsInbox() {
             </div>
             <button type="button" class="sms-inbox-del" data-sms-del="${escapeHtmlSafe(item.id)}" data-sms-type="${item.__type}" aria-label="حذف تراکنش پیامکی">✕</button>
           </div>
+          <div class="sms-note-wrap">
+            <input type="text" class="sms-note-input" data-sms-note-for="${escapeHtmlSafe(item.id)}" value="${escapeHtmlSafe(draftVal)}" placeholder="توضیحات اختیاری (مثلاً خرید نان، کافه…)" maxlength="120" autocomplete="off" enterkeyhint="done" aria-label="توضیحات تراکنش">
+          </div>
           <div class="sms-inbox-chips">
             ${chips.map((cat) => `<button type="button" class="sms-cat-chip" data-sms-pick="${escapeHtmlSafe(cat)}">${escapeHtmlSafe(cat)}</button>`).join("")}
           </div>
         </div>`;
     }).join("");
+
+    listEl.querySelectorAll(".sms-note-input").forEach((inp) => {
+      const id = inp.dataset.smsNoteFor;
+      inp.addEventListener("input", () => {
+        if (!_smsNoteDrafts) _smsNoteDrafts = {};
+        _smsNoteDrafts[id] = inp.value;
+      });
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          inp.blur();
+        }
+      });
+    });
 
     listEl.querySelectorAll(".sms-cat-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -4721,15 +4752,26 @@ function renderSmsInbox() {
         const target = list.find((x) => x.id === id);
         if (!target) return;
         const amt = target.amount;
+        const noteInp = row.querySelector(".sms-note-input");
+        const customNote = ((noteInp ? noteInp.value : (_smsNoteDrafts && _smsNoteDrafts[id])) || "").trim().slice(0, 120);
+        if (noteInp) noteInp.blur();
+        if (_smsNoteDrafts) delete _smsNoteDrafts[id];
+        if (customNote) target.note = customNote;
         if (type === "income") target.source = picked;
         else target.category = picked;
         delete target.needsCategory;
         if (!state.resolvedSms || typeof state.resolvedSms !== "object") state.resolvedSms = {};
         state.resolvedSms[id] = type === "income"
-          ? { source: picked, ts: Date.now() }
-          : { category: picked, ts: Date.now() };
+          ? { source: picked, ...(customNote ? { note: customNote } : {}), ts: Date.now() }
+          : { category: picked, ...(customNote ? { note: customNote } : {}), ts: Date.now() };
         if (typeof resolveSmsOnServer === "function") {
-          resolveSmsOnServer({ id, type, action: "categorize", category: picked });
+          resolveSmsOnServer({
+            id,
+            type,
+            action: "categorize",
+            category: picked,
+            ...(customNote ? { note: customNote } : {})
+          });
         }
         playTransactionFeedback();
         const remainingBeforeSave = getPendingSmsItems().length;
@@ -4747,6 +4789,7 @@ function renderSmsInbox() {
       btn.addEventListener("click", () => {
         const id = btn.dataset.smsDel;
         const type = btn.dataset.smsType;
+        if (_smsNoteDrafts) delete _smsNoteDrafts[id];
         try { if (typeof triggerHaptic === "function") triggerHaptic(); } catch (_) {}
         if (type === "income") deleteIncome(id);
         else deleteExpense(id);

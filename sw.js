@@ -1,14 +1,14 @@
-const CACHE_NAME = "dakhl-o-kharj-v163";
+const CACHE_NAME = "dakhl-o-kharj-v164";
 const ASSETS_CACHE = "dakhl-o-kharj-assets-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=163",
-  "./vital.css?v=163",
-  "./glisse-glass.js?v=163",
-  "./vital.js?v=163",
-  "./script.js?v=163",
-  "./installments.js?v=163",
+  "./style.css?v=164",
+  "./vital.css?v=164",
+  "./glisse-glass.js?v=164",
+  "./vital.js?v=164",
+  "./script.js?v=164",
+  "./installments.js?v=164",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
